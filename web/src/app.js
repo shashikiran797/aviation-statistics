@@ -5,6 +5,7 @@ import { STARTERS } from "./starter.js";
 import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare } from "./store.js";
 import * as AI from "./ai.js";
 import { initCatalog } from "./catalog.js";
+import { racePanel, chartVideoPanel, canAnimate } from "./race.js";
 import { source as libSource } from "./libs.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -168,6 +169,7 @@ async function renderDashboard() {
     const tools = el("div", { className: "card-tools" });
     const mk = (txt, title, fn) => { const b = el("button", { textContent: txt, title, ariaLabel: title }); b.onclick = fn; tools.append(b); return b; };
     const card = el("article", { className: `card w-${w.w || 6}`, id: `w-${w.id}` }, el("div", { className: "card-head" }, el("div", {}, el("h3", { textContent: w.title || autoTitle(w.spec, S.catalog) }), el("p", { id: `sub-${w.id}` })), tools), body);
+    if (canAnimate(w.spec)) mk("▶", "Play as video", () => openChartVideo(w));
     mk("▦", "Toggle table view", () => { S.tableMode.has(w.id) ? S.tableMode.delete(w.id) : S.tableMode.add(w.id); paint(); });
     mk("⤓", "Download CSV", async () => { const r = await runSpec(w.spec); const a = el("a", { href: URL.createObjectURL(new Blob([toCsv(r.cols, r.rows)], { type: "text/csv" })), download: `${w.id}.csv` }); a.click(); });
     mk("</>", "View SQL", async () => { const r = await runSpec(w.spec); openModal("SQL for “" + (w.title || autoTitle(w.spec, S.catalog)) + "”", el("div", {}, el("p", { className: "hint", textContent: "Generated from the chart spec – read-only. Global filters are included." }), el("pre", { textContent: r.sql }), el("details", {}, el("summary", { textContent: "Chart spec (JSON)" }), el("pre", { textContent: JSON.stringify(w.spec, null, 2) })))); });
@@ -190,6 +192,14 @@ async function renderDashboard() {
   });
   await Promise.all(cards);
   if (gen === S.gen) $("#status").textContent = `${d.widgets.length} widgets rendered in ${(performance.now() - t0).toFixed(0)} ms by DuckDB-WASM in your browser.`;
+}
+
+async function openChartVideo(w) {
+  const r = await runSpec(w.spec);
+  const filters = specWithGlobals(w.spec).filters.filter((f) => f.values?.length && f.op !== "between")
+    .map((f) => `${S.catalog.dimensions[f.dim].label}${f.op === "not_in" ? " not" : ""}: ${f.values.length > 3 ? `${f.values.length} selected` : f.values.join(", ")}`);
+  const title = w.title || autoTitle(w.spec, S.catalog);
+  openModal("Chart video", await chartVideoPanel({ db: S.db, catalog: S.catalog, spec: w.spec, rows: r.rows, title, filters }));
 }
 
 function filterNote(spec) {
@@ -356,7 +366,7 @@ function wireViews() {
     $("#view-catalog").hidden = !cat;
     $("#view-dash").hidden = cat;
     $("#filters").hidden = cat;
-    for (const id of ["dash-select", "btn-new", "btn-ai", "btn-share"]) $("#" + id).hidden = cat;
+    for (const id of ["dash-select", "btn-new", "btn-video", "btn-ai", "btn-share"]) $("#" + id).hidden = cat;
     $("#v-cat").classList.toggle("on", cat);
     $("#v-dash").classList.toggle("on", !cat);
     if (!cat) renderDashboard();
@@ -505,9 +515,13 @@ async function openAI() {
 // ---------- chrome (menu, theme, share, import/export)
 function wireChrome() {
   $("#btn-new").onclick = () => openBuilder(null);
+  const full = (on) => { $("#modal").classList.toggle("full", on); $("#modal-full").ariaPressed = String(on); };
+  $("#modal-full").onclick = () => full(!$("#modal").classList.contains("full"));
+  $("#modal").addEventListener("close", () => full(false));
   $("#b-cancel").onclick = () => $("#builder").close();
   $("#b-save").onclick = saveDraft;
   $("#btn-ai").onclick = openAI;
+  $("#btn-video").onclick = async () => openModal("City traffic video", await racePanel(S.db));
   $("#btn-theme").onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";

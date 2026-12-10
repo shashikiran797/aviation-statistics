@@ -16,7 +16,7 @@ update-all: crawl site-crawl download parse validate publish
 vendor: ; ./scripts/vendor.sh   # DuckDB-WASM + Parquet extension + chart lib into web/vendor (no CDN needed)
 web/vendor/MANIFEST.json: ; ./scripts/vendor.sh
 serve: web/vendor/MANIFEST.json ; $(PY) scripts/serve.py 8765
-test-web: web/vendor/MANIFEST.json ; node --test web/test/spec.test.mjs && ~/.venvs/cv-gpu/bin/pytest tests/e2e -q
+test-web: web/vendor/MANIFEST.json ; node --test web/test/*.test.mjs && ~/.venvs/cv-gpu/bin/pytest tests/e2e -q
 test:       ; ~/.venvs/cv-gpu/bin/pytest -q
 
 # --- AI triggers: headless Claude Code, prompt template + args ---

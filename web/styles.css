@@ -115,3 +115,30 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:12p
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.chip.pick{cursor:pointer}
 
 [hidden]{display:none !important}
+
+.race{display:flex;flex-direction:column;align-items:center;gap:10px}
+.race canvas{height:min(60vh,720px);width:auto;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:12px}
+.race-bar{width:min(520px,100%)}.race-bar input[type=range]{flex:1;min-width:80px;max-width:none}
+
+#modal.full{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100vh;max-height:100dvh;border:0;border-radius:0}
+#modal.full[open]{display:flex;flex-direction:column}
+#modal.full .modal-body{width:100%;max-height:none;flex:1;min-height:0}
+#modal.full .tbl-wrap{max-height:none}
+#modal.full .race{height:100%}
+#modal.full .race canvas{flex:1;min-height:0;height:auto;width:100%;aspect-ratio:auto;border-radius:0}
+/* full-screen video: every pixel goes to the frame; the window buttons float over it and only the play bar stays below */
+/* matches the bottom of the video's background (race.js THEMES) */
+:root{--video-bg:#eef0f7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--video-bg:#0d101f}}
+:root[data-theme="dark"]{--video-bg:#0d101f}
+.race canvas{border:1px solid var(--line)}
+#modal.full .race canvas{border:0}
+#modal.full:has(.race){background:var(--video-bg)}
+#modal.full:has(.race) .builder-head{position:absolute;top:env(safe-area-inset-top);right:0;z-index:1;border:0;padding:4px}
+#modal.full:has(.race) .builder-head h2,#modal.full .race>.frow:not(.race-bar),#modal.full #race-status:empty{display:none}
+#modal.full:has(.race) .builder-head button{background:var(--surface);color:var(--text);margin-left:4px}
+#modal.full:has(.race) .modal-body{padding:0 0 env(safe-area-inset-bottom);overflow:hidden}
+#modal.full .race{gap:0}
+#modal.full .race-bar{margin:0;padding:6px 8px;flex-wrap:nowrap}
+#modal.full #race-status{margin:0 8px 4px}
+#modal.full #race-play{flex:none}
