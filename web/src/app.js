@@ -5,7 +5,7 @@ import { STARTERS } from "./starter.js";
 import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare } from "./store.js";
 import * as AI from "./ai.js";
 import { initCatalog } from "./catalog.js";
-import { racePanel, chartVideoPanel, canAnimate } from "./race.js";
+import { chartVideoPanel, canAnimate } from "./race.js";
 import { source as libSource } from "./libs.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -366,7 +366,7 @@ function wireViews() {
     $("#view-catalog").hidden = !cat;
     $("#view-dash").hidden = cat;
     $("#filters").hidden = cat;
-    for (const id of ["dash-select", "btn-new", "btn-video", "btn-ai", "btn-share"]) $("#" + id).hidden = cat;
+    for (const id of ["dash-select", "btn-new", "btn-ai", "btn-share"]) $("#" + id).hidden = cat;
     $("#v-cat").classList.toggle("on", cat);
     $("#v-dash").classList.toggle("on", !cat);
     if (!cat) renderDashboard();
@@ -521,7 +521,6 @@ function wireChrome() {
   $("#b-cancel").onclick = () => $("#builder").close();
   $("#b-save").onclick = saveDraft;
   $("#btn-ai").onclick = openAI;
-  $("#btn-video").onclick = async () => openModal("City traffic video", await racePanel(S.db));
   $("#btn-theme").onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";

@@ -1,17 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSeries, valueAt, spread, raceSql, canAnimate, chartSeries } from "../src/race.js";
-
-test("series are summed by state, ranked by the last year, gaps are zero", () => {
-  const rows = [
-    { year: 2016, partner: "Delhi", pax: 10 }, { year: 2017, partner: "Delhi", pax: 20 },
-    { year: 2017, partner: "Delhi NCR (Hindon)", pax: 5 }, { year: 2017, partner: "Kochi", pax: 30 },
-    { year: 2016, partner: "Patna", pax: 99 }, { year: 2015, partner: "Kochi", pax: 1000 },
-  ];
-  const s = buildSeries(rows, [2016, 2017], "state", 2);
-  assert.deepEqual(s.map((x) => [x.name, x.values]), [["Kerala", [0, 30]], ["Delhi NCR", [10, 25]]]);
-  assert.equal(buildSeries(rows, [2016, 2017], "city", 9).length, 4);
-});
+import { valueAt, spread, canAnimate, chartSeries } from "../src/race.js";
 
 test("interpolation hits every yearly value and never overshoots", () => {
   const v = [0, 100, 100, 20, 500];
@@ -28,8 +17,6 @@ test("labels never overlap and stay in bounds", () => {
   s.slice(1).forEach((y, i) => assert.ok(y - s[i] >= 50));
   assert.ok(s[0] >= 0 && s.at(-1) <= 500);
 });
-
-test("city names are quoted safely", () => assert.ok(raceSql("O'Hare").includes("'O''Hare'")));
 
 test("only charts with a timeline can be animated", () => {
   const ok = (dimensions, extra = {}) => canAnimate({ dimensions, measures: ["pax"], ...extra });

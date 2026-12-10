@@ -839,32 +839,6 @@ def test_missing_vendor_files_fall_back_to_the_cdn(browser):
     ctx.close()
 
 
-def test_city_video_matches_pandas_and_downloads(page):
-    d = next(p for p in (ROOT / "web/data").iterdir() if p.is_dir())
-    f = pd.read_parquet(d / "fact_route_monthly.parquet")
-    city = pd.read_parquet(d / "dim_place.parquet").set_index("place_key").city
-    f = f.assign(o=f.origin_key.map(city), d=f.dest_key.map(city), year=f.period_key // 100)
-    # every domestic city has a state
-    unmapped = page.evaluate("async (cities) => { const { STATE_OF } = await import('./src/states.js'); return cities.filter(c => !STATE_OF[c]); }", sorted(set(f.o) | set(f.d)))
-    assert not unmapped
-    page.click("#btn-video")
-    expect(page.locator("#race-canvas")).to_be_visible()
-    assert page.locator("#race-city").input_value() == "Bengaluru"
-    last = int(page.locator("#race-scrub").input_value())
-    year = sorted(f.year.unique())[1:][last]          # the data starts mid-2015, so 2016 is the first whole year
-    x = f[(f.year == year) & ((f.o == "Bengaluru") != (f.d == "Bengaluru"))]
-    delhi = x[x.o.isin(["Delhi"]) | x.d.isin(["Delhi"])].pax.sum()
-    rows = page.evaluate("async () => { const { raceSql } = await import('./src/race.js'); return (await window.__dgca.query(raceSql('Bengaluru'))).rows; }")
-    assert sum(r["pax"] for r in rows if r["year"] == year) == x.pax.sum()
-    assert sum(r["pax"] for r in rows if r["year"] == year and r["partner"] == "Delhi") == delhi
-    assert "Delhi NCR" in page.locator("#race-canvas").get_attribute("aria-label")
-    shot(page, "30-city-video")
-    with page.expect_download(timeout=60000) as dl:
-        page.click("#race-record")
-    assert re.fullmatch(r"flights-bengaluru-2016-\d{4}\.(mp4|webm)", dl.value.suggested_filename)
-    assert Path(dl.value.path()).stat().st_size > 100_000
-
-
 def test_every_time_chart_on_every_starter_dashboard_plays_as_video(page):
     seen = 0
     for dash in ("overview", "airlines", "load", "routes", "international"):
@@ -896,7 +870,8 @@ def test_chart_video_leaves_out_partial_fiscal_year_and_downloads(page, interim)
 
 
 def test_modal_full_screen_toggles_and_resets(page):
-    page.click("#btn-video")
+    video = page.locator("#w-pax-fy button[title='Play as video']")
+    video.click()
     canvas = page.locator("#race-canvas")
     expect(canvas).to_be_visible()
     small = canvas.bounding_box()["height"]
@@ -907,7 +882,7 @@ def test_modal_full_screen_toggles_and_resets(page):
     expect(page.locator("#race-record")).to_be_in_viewport()
     shot(page, "32-video-full-screen")
     page.click("#modal button[aria-label='Close']")
-    page.click("#btn-video")
+    video.click()
     expect(page.locator("#modal")).to_be_visible()
     assert page.locator("#modal").bounding_box()["width"] < 1440
 
@@ -926,8 +901,30 @@ def test_full_screen_video_uses_the_whole_phone_width(page):
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_video_follows_the_selected_theme(page, theme):
     page.evaluate("t => document.documentElement.dataset.theme = t", theme)
-    page.click("#btn-video")
+    page.locator("#w-pax-fy button[title='Play as video']").click()
     expect(page.locator("#race-canvas")).to_be_visible()
     r, g, b = page.eval_on_selector("#race-canvas", "c => [...c.getContext('2d').getImageData(5, c.height - 5, 1, 1).data].slice(0, 3)")
     assert (r + g + b) / 3 > 200 if theme == "light" else (r + g + b) / 3 < 60
     shot(page, f"34-video-{theme}")
+
+
+def test_video_speed_and_orientation(page):
+    page.locator("#w-pax-fy button[title='Play as video']").click()
+    canvas = page.locator("#race-canvas")
+    size = "c => [c.width, c.height]"
+    assert canvas.evaluate(size) == [1080, 1920]
+    page.click("#race-orient")
+    assert canvas.evaluate(size) == [1920, 1080]
+    box = canvas.bounding_box()
+    assert box["width"] / box["height"] == pytest.approx(16 / 9, rel=0.01)
+    expect(page.locator("#race-record")).to_be_in_viewport()
+    shot(page, "35-video-horizontal")
+    page.locator(".race-speed button", has_text="2×").click()
+    assert page.locator(".race-speed button[aria-pressed=true]").inner_text() == "2×"
+    with page.expect_download(timeout=60000) as dl:
+        page.click("#race-record")
+        expect(page.locator("#race-status")).to_contain_text("about 12 seconds")   # 21 s at 1x
+        expect(page.locator("#race-orient")).to_be_disabled()
+    assert Path(dl.value.path()).stat().st_size > 100_000
+    page.click("#race-orient")
+    assert canvas.evaluate(size) == [1080, 1920]

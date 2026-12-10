@@ -142,3 +142,9 @@ code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:12p
 #modal.full .race-bar{margin:0;padding:6px 8px;flex-wrap:nowrap}
 #modal.full #race-status{margin:0 8px 4px}
 #modal.full #race-play{flex:none}
+
+.race canvas.wide{width:100%;height:auto;aspect-ratio:16/9}
+.race-speed{display:inline-flex}
+.race-speed button{border-radius:0;margin-left:-1px;padding:6px 10px}
+.race-speed button:first-child{border-radius:8px 0 0 8px;margin-left:0}.race-speed button:last-child{border-radius:0 8px 8px 0}
+.race-speed button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}

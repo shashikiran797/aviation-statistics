@@ -71,8 +71,7 @@ dgca.gov.in ──crawl──▶ data/manifest.parquet ──download──▶ d
   semantic model before rendering. Tiers: Chrome built-in AI (Gemini Nano) or WebLLM on WebGPU (opt-in, ~1-2 GB download). With
   neither, the builder and starter dashboards work fully.
 - **Videos**: every chart over time has a ▶ button that animates it (global filters apply; partial fiscal years are left
-  out) and downloads it as a vertical video. The **▶ Video** button in the header animates yearly passengers between a city and its
-  top partner states or cities (whole calendar years only). MP4, or WebM where the browser cannot record MP4.
+  out) and downloads it as a vertical or horizontal video at 0.25× to 2× speed: MP4, or WebM where the browser cannot record MP4.
 - **PWA**: web manifest, icons and a service worker (app shell cached, vendor files cache-first, data network-first). Install
   and offline need HTTPS or `localhost`.
 - **No runtime CDN**: `scripts/vendor.sh` bundles DuckDB-WASM, its Parquet extension and Observable Plot into `web/vendor`

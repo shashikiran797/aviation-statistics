@@ -1,11 +1,12 @@
 // Videos: an animated line chart drawn on a canvas, so the same frames can be previewed and recorded with MediaRecorder
-// (nothing leaves the browser). Used for any dashboard chart over time, and for the "city race" (a city's partner states).
+// (nothing leaves the browser). Used for any dashboard chart over time.
 //
 // A "race" is { title, subtitle, labels[], series: [{name, values[] (null = no data)}], format, zero, note, name }.
-import { STATE_OF } from "./states.js";
 import { fmt, monthLabel, toDate } from "./format.js";
 
-const W = 1080, H = 1920, HOLD_SEC = 2.5, MAX_SERIES = 8;
+const SIZES = { vertical: [1080, 1920], horizontal: [1920, 1080] };
+const SPEEDS = [0.25, 0.5, 1, 2];
+const HOLD_SEC = 2.5, MAX_SERIES = 8;
 /** Yearly data moves slowly enough to read; long monthly series are compressed to about 18 seconds. */
 const secPerStep = (n) => Math.min(1.7, 18 / Math.max(1, n - 1));
 // The video follows the app's light/dark theme; line colours are darker on the light background so they stay readable.
@@ -23,34 +24,6 @@ const THEMES = {
 };
 const currentTheme = () => THEMES[getComputedStyle(document.documentElement).colorScheme === "dark" ? "dark" : "light"];
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-
-const q = (s) => `'${String(s).replaceAll("'", "''")}'`;
-
-/** Passengers (both directions) per calendar year between `city` and every other city. */
-export function raceSql(city) {
-  return `SELECT p.calendar_year AS year, CASE WHEN o.city = ${q(city)} THEN d.city ELSE o.city END AS partner, SUM(f.pax) AS pax
-FROM fact_route_monthly f
-JOIN dim_place o ON f.origin_key = o.place_key
-JOIN dim_place d ON f.dest_key = d.place_key
-JOIN dim_period p ON f.period_key = p.period_key
-WHERE (o.city = ${q(city)}) <> (d.city = ${q(city)})
-GROUP BY 1, 2`;
-}
-
-/** rows {year, partner, pax} -> the top `n` series (ranked by the last year), one value per year, 0 where there were no flights. */
-export function buildSeries(rows, years, groupBy, n) {
-  const totals = new Map();
-  for (const r of rows) {
-    const i = years.indexOf(r.year);
-    if (i < 0) continue;
-    const name = groupBy === "state" ? STATE_OF[r.partner] || "Other" : r.partner;
-    if (!totals.has(name)) totals.set(name, years.map(() => 0));
-    totals.get(name)[i] += r.pax;
-  }
-  return [...totals].map(([name, values]) => ({ name, values }))
-    .sort((a, b) => b.values.at(-1) - a.values.at(-1))
-    .slice(0, n);
-}
 
 /** Monotone cubic interpolation at fractional index t: smooth, never overshoots a real value, and null across gaps. */
 export function valueAt(v, t) {
@@ -100,6 +73,8 @@ function wrap(ctx, text, maxWidth) {
 export function drawFrame(ctx, race, t) {
   const { title, subtitle, labels, format, zero, note } = race;
   const theme = currentTheme();
+  const { width: W, height: H } = ctx.canvas;
+  const wide = W > H;                                               // horizontal: less room for the heading, more for time
   const series = race.series.map((s, i) => ({ ...s, color: theme.lines[i % theme.lines.length] }));
   const bg = ctx.createRadialGradient(W / 2, 200, 50, W / 2, 200, 1400);
   bg.addColorStop(0, theme.bg[0]);
@@ -110,15 +85,15 @@ export function drawFrame(ctx, race, t) {
   ctx.textAlign = "left";
 
   const text = (s, x, y, size, color, weight = 400, maxW) => { ctx.font = `${weight} ${size}px ${FONT}`; ctx.fillStyle = color; ctx.fillText(s, x, y, maxW); };
-  const size = title.length > 40 ? 66 : 84;
+  const size = wide ? 60 : title.length > 40 ? 66 : 84;
   ctx.font = `800 ${size}px ${FONT}`;
-  let y = 170;
+  let y = wide ? 100 : 170;
   for (const line of wrap(ctx, title, W - 140)) { text(line, 70, y, size, theme.title, 800); y += size + 10; }
   ctx.font = `400 38px ${FONT}`;
   y -= 20;
   for (const line of wrap(ctx, subtitle, W - 140)) { text(line, 70, y, 38, theme.sub); y += 52; }
 
-  const left = 170, right = W - 340, top = y + 90, bottom = H - 190;
+  const left = 170, right = W - 340, top = y + (wide ? 40 : 90), bottom = H - (wide ? 160 : 190);
   const span = Math.max(1, t);                                     // the x axis stretches as time is revealed
   const shown = Math.floor(t + 1e-6);
   const now = series.map((s) => valueAt(s.values, t));
@@ -139,7 +114,7 @@ export function drawFrame(ctx, race, t) {
     text(fmt(v, format), left - 22, Y(v) + 11, 30, theme.axis);
   }
   ctx.textAlign = "center";
-  const every = Math.ceil((span + 1) / 5);
+  const every = Math.ceil((span + 1) / (wide ? 10 : 5));
   for (let i = 0; i <= shown && i < labels.length; i += every) text(labels[i], X(i), bottom + 55, 30, theme.axis);
 
   ctx.lineWidth = series[0] && labels.length > 40 ? 6 : 9;
@@ -174,8 +149,8 @@ export function drawFrame(ctx, race, t) {
     text(fmt(s.v, format), x, labelY[i] + 34, 40, theme.value, 800, maxW);
   });
 
-  text("Source: DGCA India air transport statistics", 70, H - 78, 28, theme.axis);
-  if (note) text(note, 70, H - 38, 24, theme.note, 400, W - 140);
+  text("Source: DGCA India air transport statistics", 70, H - (wide ? 58 : 78), 28, theme.axis);
+  if (note) text(note, 70, H - (wide ? 22 : 38), 24, theme.note, 400, W - 140);
 }
 
 const TIME_DIMS = ["period", "fy", "quarter"];
@@ -219,36 +194,30 @@ export function chartSeries(spec, rows, measure, partial = []) {
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
-/** Only whole calendar years, so a partial year never looks like a collapse in traffic. */
-async function loadYears(db) {
-  const { rows } = await db.query("SELECT DISTINCT period_key FROM fact_route_monthly ORDER BY 1");
-  const keys = rows.map((r) => r.period_key);
-  const have = new Set(keys), years = [], missing = [];
-  for (let y = Math.floor(keys[0] / 100); y <= Math.floor(keys.at(-1) / 100); y++) {
-    if (y * 100 + 1 < keys[0] || y * 100 + 12 > keys.at(-1)) continue;
-    years.push(y);
-    for (let m = 1; m <= 12; m++) if (!have.has(y * 100 + m)) missing.push(new Date(Date.UTC(y, m - 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
-  }
-  return { years, note: missing.length ? `No DGCA data for ${missing.join(", ")}; those years are slightly low.` : "" };
-}
-
 /** Preview canvas with play, scrub and download. `show(race)` loads a chart; `controls` are disabled while recording. */
 function player(controls = []) {
   const play = el("button", { id: "race-play", textContent: "▶ Play" });
   const record = el("button", { id: "race-record", className: "primary", textContent: "⤓ Download video" });
   const scrub = el("input", { id: "race-scrub", type: "range", min: 0, step: 0.01, ariaLabel: "Time" });
-  const canvas = el("canvas", { id: "race-canvas", width: W, height: H });
+  const canvas = el("canvas", { id: "race-canvas", width: SIZES.vertical[0], height: SIZES.vertical[1] });
   canvas.setAttribute("role", "img");
   const status = el("p", { className: "hint", id: "race-status" });
   const ctx = canvas.getContext("2d");
-  let race, last = 0, frame = 0, recorder = null;
+  let race, last = 0, frame = 0, recorder = null, speed = 1;
+  const stepSec = () => secPerStep(race.labels.length) / speed;
+  const speedBtns = SPEEDS.map((v) => el("button", { type: "button", textContent: `${v}×`, ariaPressed: String(v === speed) }));
+  const orient = el("button", { type: "button", id: "race-orient" });
+  const orientLabel = () => (orient.textContent = canvas.width > canvas.height ? "▭ Horizontal" : "▯ Vertical");
+  orient.title = "Switch between vertical and horizontal video";
+  orientLabel();
+  const speedGroup = el("span", { className: "race-speed", role: "group", ariaLabel: "Playback speed" }, ...speedBtns);
 
   const draw = (t) => { scrub.value = t; drawFrame(ctx, race, t); };
   const stop = () => { cancelAnimationFrame(frame); frame = 0; play.textContent = "▶ Play"; };
   const run = (from, onEnd) => {
     stop();
     play.textContent = "❚❚ Pause";
-    const sec1 = secPerStep(race.labels.length);
+    const sec1 = stepSec();
     const t0 = performance.now() - from * sec1 * 1000;
     const tick = (now) => {
       if (!canvas.isConnected || !canvas.closest("dialog")?.open) { stop(); recorder?.cancel(); return; }
@@ -260,6 +229,18 @@ function player(controls = []) {
     frame = requestAnimationFrame(tick);
   };
 
+  speedBtns.forEach((b, i) => (b.onclick = () => {
+    speed = SPEEDS[i];
+    speedBtns.forEach((x) => (x.ariaPressed = String(x === b)));
+    if (frame) run(Number(scrub.value));                       // carry on from here at the new speed
+  }));
+  orient.onclick = () => {
+    const wide = canvas.width > canvas.height;
+    [canvas.width, canvas.height] = SIZES[wide ? "vertical" : "horizontal"];
+    canvas.classList.toggle("wide", !wide);
+    orientLabel();
+    if (!scrub.disabled) drawFrame(ctx, race, Number(scrub.value));
+  };
   play.onclick = () => (frame ? stop() : run(Number(scrub.value) >= last ? 0 : Number(scrub.value)));
   scrub.oninput = () => { stop(); draw(Number(scrub.value)); };
 
@@ -267,7 +248,7 @@ function player(controls = []) {
   const canRecord = !!(type && canvas.captureStream);
   record.hidden = !canRecord;
   record.onclick = () => {
-    const all = [...controls, play, record, scrub];
+    const all = [...controls, ...speedBtns, orient, play, record, scrub];
     const busy = (on) => all.forEach((c) => (c.disabled = on));
     const chunks = [];
     const stream = canvas.captureStream(30);
@@ -285,7 +266,7 @@ function player(controls = []) {
     };
     recorder = { cancel: () => { cancelled = true; if (rec.state !== "inactive") rec.stop(); } };
     busy(true);
-    status.textContent = `Recording about ${Math.round(last * secPerStep(race.labels.length) + HOLD_SEC)} seconds. Keep this tab visible.`;
+    status.textContent = `Recording about ${Math.round(last * stepSec() + HOLD_SEC)} seconds. Keep this tab visible.`;
     draw(0);
     rec.start();
     run(0, () => rec.stop());
@@ -301,13 +282,13 @@ function player(controls = []) {
       const i = s.values.findLastIndex((v) => v !== null);
       return `${s.name} ${fmt(s.values[i], race.format)} in ${race.labels[i]}`;
     }).join(", ");
-    if (empty) { ctx.clearRect(0, 0, W, H); return; }
+    if (empty) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
     last = race.labels.length - 1;
     scrub.max = last;
     draw(last);
   };
 
-  return { show, stop, parts: [canvas, el("div", { className: "frow race-bar" }, play, scrub, record), status] };
+  return { show, options: [speedGroup, orient], parts: [canvas, el("div", { className: "frow race-bar" }, play, scrub, record), status] };
 }
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -350,33 +331,5 @@ export async function chartVideoPanel({ db, catalog, spec, rows, title, filters 
   };
   measureSel.onchange = load;
   load();
-  return el("div", { className: "race" }, el("div", { className: "frow" }, measureSel), ...view.parts);
-}
-
-/** The city race: pick a city, compare its partner states or cities year by year. */
-export async function racePanel(db) {
-  const { years, note } = await loadYears(db);
-  const cities = (await db.query("SELECT o.city AS city FROM fact_route_monthly f JOIN dim_place o ON f.origin_key = o.place_key GROUP BY 1 ORDER BY SUM(f.pax) DESC")).rows.map((r) => r.city);
-  const citySel = el("select", { id: "race-city", ariaLabel: "City" }, ...[...cities].sort().map((c) => el("option", { value: c, textContent: c, selected: c === "Bengaluru" })));
-  const groupSel = el("select", { id: "race-group", ariaLabel: "Compare by" }, el("option", { value: "state", textContent: "by state" }), el("option", { value: "city", textContent: "by city" }));
-  const topSel = el("select", { id: "race-top", ariaLabel: "Number of lines" }, ...[5, 8, 10, 12].map((n) => el("option", { value: n, textContent: `top ${n}`, selected: n === 8 })));
-  const view = player([citySel, groupSel, topSel]);
-  let load = 0;
-
-  const refresh = async () => {
-    view.stop();
-    const mine = ++load, city = citySel.value, groupBy = groupSel.value;
-    const { rows } = await db.query(raceSql(city));
-    if (mine !== load) return;
-    view.show({
-      title: `Who's flying to ${city}?`,
-      subtitle: `Yearly air passengers between ${city} and each ${groupBy}, ${years[0]}–${years.at(-1)}`,
-      labels: years.map(String), series: buildSeries(rows, years, groupBy, Number(topSel.value)),
-      format: "compact", zero: true, note, name: `flights-${slug(city)}-${years[0]}-${years.at(-1)}`,
-    }, `No flights recorded for ${city} in ${years[0]}–${years.at(-1)}.`);
-  };
-  citySel.onchange = groupSel.onchange = topSel.onchange = refresh;
-
-  await refresh();
-  return el("div", { className: "race" }, el("div", { className: "frow" }, citySel, groupSel, topSel), ...view.parts);
+  return el("div", { className: "race" }, el("div", { className: "frow" }, measureSel, ...view.options), ...view.parts);
 }
