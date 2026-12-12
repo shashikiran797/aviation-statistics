@@ -26,6 +26,28 @@ let you slice the same fact both ways.
 ![Routes, dark](screenshots/22-routes-dark.png)
 ![Routes, mobile](screenshots/23-routes-mobile.png)
 
+### 3D blocks
+Every chart with two dimensions has a **3D** button: the dimensions form a square floor and the height of each block is the value.
+"3D blocks" is also a chart type in the builder. Dimensions without a natural order show their largest values (8 to 40).
+
+![3D blocks on the overview dashboard](screenshots/40-blocks-3d-overview.png)
+![3D blocks, dark](screenshots/41-blocks-3d-dark.png)
+
+### Seasons & side by side
+Month × fiscal year as a 3D surface, and small multiples: one small chart per airline or route. Any two-dimension chart over time has a
+**Split** button for the same view. Hover any of them for exact values.
+
+![3D surface and small multiples](screenshots/42-surface-and-multiples.png)
+
+### City to city in 3D
+Origin city × destination city as 3D blocks, and the same traffic on a map: domestic passengers, freight or mail as arcs between cities; columns are city totals (arriving + departing). Pick or click a city to see
+only its routes, or split each route by direction. "3D route map" is also a chart type in the builder.
+
+![3D route map](screenshots/36-route-map-3d.png)
+![3D route map, one city by direction](screenshots/37-route-map-3d-city.png)
+![3D route map, dark](screenshots/38-route-map-3d-dark.png)
+![3D route map, mobile](screenshots/39-route-map-3d-mobile.png)
+
 ### International dashboard
 Quarterly carrier, country and city-pair traffic with a shared Direction dimension (to India, from India, outside India).
 

@@ -841,7 +841,7 @@ def test_missing_vendor_files_fall_back_to_the_cdn(browser):
 
 def test_every_time_chart_on_every_starter_dashboard_plays_as_video(page):
     seen = 0
-    for dash in ("overview", "airlines", "load", "routes", "international"):
+    for dash in ("overview", "airlines", "load", "patterns", "routes", "routes3d", "international"):
         page.select_option("#dash-select", dash)
         page.wait_for_function("!document.querySelector('.card-body.loading')")
         want = page.evaluate("async () => { const { canAnimate } = await import('./src/race.js'); const s = window.__dgca.state; return s.dashboards.find(d => d.id === s.current).widgets.filter(w => canAnimate(w.spec)).map(w => w.id); }")
@@ -928,3 +928,237 @@ def test_video_speed_and_orientation(page):
     assert Path(dl.value.path()).stat().st_size > 100_000
     page.click("#race-orient")
     assert canvas.evaluate(size) == [1080, 1920]
+
+
+# ================================================================ 3D route map
+@pytest.fixture(scope="module")
+def city_pairs(routes):
+    d = next(p for p in (ROOT / "web/data").iterdir() if p.is_dir())
+    city = pd.read_parquet(d / "dim_place.parquet").set_index("place_key").city
+    return routes.assign(o=routes.origin_key.map(city), d=routes.dest_key.map(city))
+
+
+def goto_map(pg):
+    pg.select_option("#dash-select", "routes3d")
+    pg.wait_for_selector("canvas.map3d")
+    pg.wait_for_function("!document.querySelector('.card-body.loading') && document.querySelector('canvas.map3d').inspect().cities[0].head")
+    pg.locator("canvas.map3d").scroll_into_view_if_needed()
+
+
+def inspect(pg):
+    return pg.evaluate("() => { const { flows, cities, view } = document.querySelector('canvas.map3d').inspect(); return { flows: flows.map(f => ({ name: f.name, value: f.value, mid: f.screen?.[14] })), cities: cities.map(c => ({ name: c.name, total: c.total, head: c.head })), view: { ...view } }; }")
+
+
+def test_3d_map_values_match_pandas_for_every_measure(page, city_pairs):
+    goto_map(page)
+    for measure, col in (("route_pax", "pax"), ("route_freight_t", "freight_t"), ("route_mail_t", "mail_t")):
+        page.select_option(".m3-measure", measure)
+        page.select_option(".m3-top", "0")
+        m = inspect(page)
+        f = city_pairs[city_pairs.o != city_pairs.d]
+        want = f.assign(k=[" – ".join(sorted(x)) for x in zip(f.o, f.d)]).groupby("k")[col].sum()
+        want = want[want > 0]
+        got = {x["name"]: x["value"] for x in m["flows"]}
+        assert got.keys() == set(want.index)
+        assert all(got[k] == pytest.approx(v, rel=1e-6) for k, v in want.items())
+        delhi = f[(f.o == "Delhi") | (f.d == "Delhi")][col].sum()
+        assert next(c["total"] for c in m["cities"] if c["name"] == "Delhi") == pytest.approx(delhi, rel=1e-6)
+    assert "no coordinates" not in page.inner_text(".m3-info")
+
+
+def test_3d_map_rotates_focuses_a_city_and_keeps_the_view_across_filters(page):
+    goto_map(page)
+    page.wait_for_timeout(250)
+    shot(page, "36-route-map-3d", full_page=True)
+    page.wait_for_timeout(500)                                           # a full-page shot resizes the window, which redraws the dashboard
+    goto_map(page)
+    box = page.locator("canvas.map3d").bounding_box()
+    before = inspect(page)["view"]
+    page.mouse.move(box["x"] + 40, box["y"] + 60)
+    page.mouse.down(); page.mouse.move(box["x"] + 140, box["y"] + 60, steps=4); page.mouse.up()
+    turned = inspect(page)["view"]
+    assert turned["yaw"] > before["yaw"] + 0.3 and turned["pitch"] == pytest.approx(before["pitch"])
+    page.wait_for_timeout(100)
+    x, y = next(c["head"] for c in inspect(page)["cities"] if c["name"] == "Kolkata")[:2]
+    page.mouse.move(box["x"] + x, box["y"] + y)
+    expect(page.locator("#tip")).to_contain_text("Kolkata")
+    page.mouse.down(); page.mouse.up()
+    expect(page.locator(".m3-city")).to_have_value("Kolkata")
+    assert all("Kolkata" in f["name"] for f in inspect(page)["flows"])
+    page.select_option(".m3-dir", "1")
+    assert {"Kolkata → Delhi", "Delhi → Kolkata"} <= {f["name"] for f in inspect(page)["flows"]}
+    shot(page, "37-route-map-3d-city")
+    page.click("#f-fy")
+    page.locator(".pop label", has_text="2024-25").click()
+    page.wait_for_function("document.querySelector('#f-fy').textContent.includes('2024-25') && !document.querySelector('.card-body.loading')")
+    assert page.locator(".m3-city").input_value() == "Kolkata" and inspect(page)["view"] == turned
+
+
+def test_3d_map_in_the_builder_needs_both_ends_and_route_click_filters(page):
+    page.click("#btn-new")
+    page.select_option("#b-fact", "route_monthly")
+    assert page.eval_on_selector("#b-viz option[value=map3d]", "o => o.disabled")
+    page.locator("#b-dims .chip", has_text="Route (both directions)").click()
+    page.select_option("#b-viz", "map3d")
+    expect(page.locator("#b-preview canvas.map3d")).to_be_visible()
+    page.click("#b-save")
+    page.wait_for_function("document.querySelector('#grid canvas.map3d')?.inspect().flows[0].screen")
+    page.locator("#grid canvas.map3d").scroll_into_view_if_needed()
+    box = page.locator("#grid canvas.map3d").bounding_box()
+    top = inspect(page)["flows"][0]
+    page.mouse.click(box["x"] + top["mid"][0], box["y"] + top["mid"][1])
+    expect(page.locator("#f-route")).to_contain_text(top["name"])
+
+
+def test_3d_map_dark_and_mobile(page, browser):
+    goto_map(page)
+    page.click("#btn-theme")
+    goto_map(page)
+    page.wait_for_timeout(250)
+    shot(page, "38-route-map-3d-dark")
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True)
+    pg = ctx.new_page()
+    boot(pg)
+    goto_map(pg)
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    pg.wait_for_timeout(250)
+    pg.screenshot(path=str(SHOTS / "39-route-map-3d-mobile.png"), full_page=True)
+    ctx.close()
+
+
+# ================================================================ 3D blocks (any two dimensions x a value)
+def blocks(pg, sel="canvas.blocks3d"):
+    return pg.evaluate("s => { const { cells, xs, zs, view } = document.querySelector(s).inspect(); return { cells: cells.map(c => ({ x: c.x.name, z: c.z.name, value: c.value, top: c.top })), xs: xs.map(a => a.name), zs: zs.map(a => a.name), view: { ...view } }; }", sel)
+
+
+def test_every_two_dimension_chart_can_switch_to_3d_blocks(page):
+    seen = 0
+    for dash in ("overview", "airlines", "load", "patterns", "routes", "routes3d", "international"):
+        page.select_option("#dash-select", dash)
+        page.wait_for_function("!document.querySelector('.card-body.loading')")
+        want = page.evaluate("() => { const s = window.__dgca.state; return s.dashboards.find(d => d.id === s.current).widgets.filter(w => (w.spec.dimensions || []).length === 2 && !['bar3d', 'surface3d', 'map3d'].includes(w.spec.viz)).map(w => w.id); }")
+        assert page.locator("button[title='Toggle 3D blocks']").count() == len(want), dash
+        for wid in want:
+            page.locator(f"#w-{wid} button[title='Toggle 3D blocks']").click()
+            page.wait_for_function("s => document.querySelector(s)?.inspect().cells[0]?.top", arg=f"#w-{wid} canvas.blocks3d")
+            b = blocks(page, f"#w-{wid} canvas.blocks3d")
+            assert len(b["xs"]) > 1 and len(b["zs"]) > 1
+            seen += 1
+        if dash == "overview":
+            page.wait_for_timeout(250)
+            shot(page, "40-blocks-3d-overview", full_page=True)
+            page.locator("#w-pax-fy button[title='Toggle 3D blocks']").click()
+            expect(page.locator("#w-pax-fy canvas.blocks3d")).to_have_count(0)
+            expect(page.locator("#w-pax-fy .card-body svg").first).to_be_visible()
+    assert seen >= 12
+
+
+def test_3d_blocks_match_pandas_rotate_and_show_numbers(page, city_pairs):
+    page.select_option("#dash-select", "routes3d")
+    page.wait_for_function("document.querySelector('canvas.blocks3d')?.inspect().cells[0]?.top")
+    f = city_pairs
+    for measure, col in (("route_freight_t", "freight_t"), ("route_mail_t", "mail_t"), ("route_pax", "pax")):
+        page.select_option(".b3-measure", measure)
+        b = blocks(page)
+        assert b["xs"] == list(f.groupby("o")[col].sum().sort_values(ascending=False).head(12).index)
+        assert b["zs"] == list(f.groupby("d")[col].sum().sort_values(ascending=False).head(12).index)
+        want = f[f.o.isin(b["xs"]) & f.d.isin(b["zs"])].groupby(["o", "d"])[col].sum(min_count=1).dropna()
+        assert {(c["x"], c["z"]): pytest.approx(c["value"], rel=1e-6) for c in b["cells"]} == want.to_dict()
+    page.wait_for_timeout(100)
+    box = page.locator("canvas.blocks3d").bounding_box()
+    top = max(blocks(page)["cells"], key=lambda c: c["value"])
+    page.mouse.move(box["x"] + top["top"][0], box["y"] + top["top"][1])
+    for part in (top["x"], top["z"], f"{top['value']:,.0f}"):
+        expect(page.locator("#tip")).to_contain_text(part)
+    yaw = blocks(page)["view"]["yaw"]
+    page.mouse.move(box["x"] + 60, box["y"] + 60)
+    page.mouse.down(); page.mouse.move(box["x"] + 160, box["y"] + 60, steps=4); page.mouse.up()
+    assert blocks(page)["view"]["yaw"] > yaw + 0.3
+    page.click("#btn-theme")
+    page.wait_for_function("document.querySelector('canvas.blocks3d')?.inspect().cells[0]?.top")
+    page.wait_for_timeout(250)
+    shot(page, "41-blocks-3d-dark")
+
+
+def test_3d_blocks_in_the_builder_and_block_click_filters(page):
+    page.click("#btn-new")
+    assert page.eval_on_selector("#b-viz option[value=bar3d]", "o => o.disabled")
+    page.locator("#b-dims .chip", has_text="Airline").first.click()
+    page.locator("#b-dims .chip", has_text="Fiscal year").click()
+    page.select_option("#b-viz", "bar3d")
+    expect(page.locator("#b-preview canvas.blocks3d")).to_be_visible()
+    page.click("#b-save")
+    page.wait_for_function("document.querySelector('#grid canvas.blocks3d')?.inspect().cells[0]?.top")
+    page.locator("#grid canvas.blocks3d").scroll_into_view_if_needed()
+    box = page.locator("#grid canvas.blocks3d").bounding_box()
+    top = max(blocks(page, "#grid canvas.blocks3d")["cells"], key=lambda c: c["value"])
+    page.mouse.click(box["x"] + top["top"][0], box["y"] + top["top"][1])
+    expect(page.locator("#f-airline")).to_contain_text(top["x"])
+
+
+# ================================================================ 3D surface and small multiples
+def goto_patterns(pg):
+    pg.select_option("#dash-select", "patterns")
+    pg.wait_for_function("document.querySelector('canvas.blocks3d')?.inspect().cells[0]?.top && document.querySelectorAll('#w-pt-airlines .panel').length")
+    pg.wait_for_function("!document.querySelector('.card-body.loading')")
+
+
+def test_3d_surface_matches_pandas_and_hover_names_the_right_point_everywhere(page, interim):
+    goto_patterns(page)
+    want = interim[interim.segment == "Domestic"].groupby(["month_name", "fy"]).pax.sum(min_count=1).dropna()   # Apr 2020: no flights, no figure
+    b = blocks(page)
+    assert {(c["x"], c["z"]): pytest.approx(c["value"], rel=1e-6) for c in b["cells"]} == want.to_dict()
+    assert page.eval_on_selector("canvas.blocks3d", "c => Math.abs(c.getBoundingClientRect().width * Math.min(2, devicePixelRatio) - c.width)") < 1
+    # from straight above nothing is hidden: every corner of the surface must answer to its own name, at both edges of the canvas too
+    page.evaluate("() => { document.querySelector('canvas.blocks3d').inspect().view.pitch = Math.PI / 2; }")
+    page.locator("canvas.blocks3d").focus(); page.keyboard.press("ArrowDown"); page.keyboard.press("-"); page.wait_for_timeout(100)   # zoomed out so all corners are on the canvas
+    box = page.locator("canvas.blocks3d").bounding_box()
+    for c in (c for c in blocks(page)["cells"] if c["x"] in ("Apr", "Sep", "Mar")):
+        page.mouse.move(box["x"] + c["top"][0], box["y"] + c["top"][1])
+        expect(page.locator("#tip .th")).to_have_text(f"{c['x']} · {c['z']}")
+        expect(page.locator("#tip b")).to_have_text(f"{c['value']:,.0f}")
+    page.select_option(".b3-shape", "blocks")
+    assert "Empty squares" in page.inner_text(".b3-info")
+
+
+def test_small_multiples_rank_scale_and_hover(page, interim):
+    goto_patterns(page)
+    shot(page, "42-surface-and-multiples", full_page=True)
+    page.wait_for_timeout(500)
+    goto_patterns(page)
+    names = page.locator("#w-pt-airlines .panel-name").all_inner_texts()
+    assert names == list(interim.groupby("airline").pax.sum().sort_values(ascending=False).head(12).index)
+    tick_text = lambda i: page.locator("#w-pt-airlines .panel").nth(i).locator("[aria-label='y-axis tick label'] text").evaluate_all("e => e.map(x => x.textContent)")
+    assert tick_text(0) == tick_text(5)                                  # one shared scale
+    page.select_option("#w-pt-airlines .sm-scale", "")
+    assert tick_text(0) != tick_text(5)
+    panel = page.locator("#w-pt-airlines .panel svg").nth(1)
+    panel.scroll_into_view_if_needed()
+    panel.hover()
+    tip = page.locator("#tip .th").inner_text()
+    assert tip.startswith(names[1] + " · ")
+    month = pd.to_datetime(tip.split(" · ")[1], format="%b %y")
+    sel = interim[(interim.airline == names[1]) & (pd.to_datetime(interim.period) == month)]
+    assert num(page.locator("#tip b").inner_text()) == pytest.approx(sel.pax.sum())
+    page.select_option("#w-pt-airlines .sm-top", "24")
+    assert page.locator("#w-pt-airlines .panel").count() == min(24, interim[interim.pax.notna()].airline.nunique())
+
+
+def test_split_button_switches_a_chart_and_back(page):
+    page.click("#w-pax-month button[title='Toggle small multiples']")
+    expect(page.locator("#w-pax-month .panel-name")).to_have_text(["Domestic", "International"])
+    page.click("#w-pax-month button[title='Toggle 3D blocks']")           # views replace each other
+    expect(page.locator("#w-pax-month canvas.blocks3d")).to_be_visible()
+    expect(page.locator("#w-pax-month button[title='Toggle small multiples']")).to_have_attribute("aria-pressed", "false")
+    page.click("#w-pax-month button[title='Toggle 3D blocks']")
+    expect(page.locator("#w-pax-month .legend")).to_be_visible()
+    assert page.locator("#w-top-airlines button[title='Toggle small multiples']").count() == 0
+
+
+def test_surface_and_multiples_fit_a_phone(browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True)
+    pg = ctx.new_page()
+    boot(pg)
+    goto_patterns(pg)
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    ctx.close()

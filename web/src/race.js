@@ -54,7 +54,7 @@ export function spread(ys, gap, min, max) {
   return out;
 }
 
-function niceStep(max) {
+export function niceStep(max) {
   const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw || 1));
   return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
 }
@@ -161,7 +161,7 @@ export function canAnimate(spec) {
   return spec.viz !== "table" && !!spec.measures?.length && dims.length <= 2 && !dims.includes("month") && dims.some((d) => TIME_DIMS.includes(d));
 }
 
-const monthsBetween = (a, b) => {
+export const monthsBetween = (a, b) => {
   const out = [];
   for (const d = new Date(a); d <= b; d.setUTCMonth(d.getUTCMonth() + 1)) out.push(+d);
   return out;

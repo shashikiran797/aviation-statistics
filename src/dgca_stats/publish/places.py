@@ -8,7 +8,7 @@ import difflib
 import re
 
 # squashed raw name (upper, letters+digits only, parenthetical kept) -> (display name, city group)
-CURATED = {
+CURATED = {   # a new domestic place also needs an airport code in scripts/make_geo.py (3D map)
     "ALLAHABAD": ("Prayagraj", "Prayagraj"), "ALLAHABADPRAYAGRAJ": ("Prayagraj", "Prayagraj"),
     "CUDDAPAH": ("Kadapa", "Kadapa"), "CUDDAPAHKADAPA": ("Kadapa", "Kadapa"),
     "MANGALORE": ("Mangaluru", "Mangaluru"), "MANGALOREMANGALURU": ("Mangaluru", "Mangaluru"),

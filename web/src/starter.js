@@ -32,6 +32,13 @@ export const STARTERS = [
     ],
   },
   {
+    id: "patterns", name: "Seasons & side by side", starter: true, widgets: [
+      w("pt-season", "Domestic seasons: month × fiscal year", { dimensions: ["month", "fy"], measures: ["pax", "pax_load_factor", "departures"], filters: [{ dim: "segment", op: "in", values: ["Domestic"] }], viz: "surface3d" }, 12),
+      w("pt-airlines", "Every airline side by side", { dimensions: ["period", "airline"], measures: ["pax", "pax_load_factor", "departures"], viz: "multiples" }, 12),
+      r("pt-routes", "Busiest routes side by side", { dimensions: ["period", "route"], measures: ["route_pax", "route_freight_t"], top: { dim: "route", measure: "route_pax", n: 24 }, viz: "multiples" }, 12),
+    ],
+  },
+  {
     id: "routes", name: "Routes & airports", starter: true, widgets: [
       r("rt-kpi", "Domestic passengers on city pairs (selected filters)", { measures: ["route_pax", "route_freight_t", "route_mail_t"] }, 12),
       r("rt-top", "Busiest routes (both directions)", { dimensions: ["route"], measures: ["route_pax"], sort: { by: "route_pax", dir: "desc" }, limit: 15 }),
@@ -40,6 +47,13 @@ export const STARTERS = [
       r("rt-heat", "Passengers: route × fiscal year (top 12 routes)", { dimensions: ["fy", "route"], measures: ["route_pax"], top: { dim: "route", measure: "route_pax", n: 12 }, viz: "heatmap" }, 12),
       r("rt-freight", "Freight by route (tonnes, 2018 onward)", { dimensions: ["route"], measures: ["route_freight_t"], sort: { by: "route_freight_t", dir: "desc" }, limit: 12 }),
       r("rt-tbl", "Top routes table", { dimensions: ["route"], measures: ["route_pax", "route_freight_t", "route_mail_t"], sort: { by: "route_pax", dir: "desc" }, limit: 25, viz: "table" }),
+    ],
+  },
+  {
+    id: "routes3d", name: "City to city in 3D", starter: true, widgets: [
+      r("r3-blocks", "Origin city × destination city", { dimensions: ["origin_city", "destination_city"], measures: ["route_pax", "route_freight_t", "route_mail_t"], viz: "bar3d" }, 12),
+      r("r3-map", "The same traffic on the map", { dimensions: ["origin_city", "destination_city"], measures: ["route_pax", "route_freight_t", "route_mail_t"], viz: "map3d" }, 12),
+      r("r3-tbl", "Busiest city pairs, each direction", { dimensions: ["origin_city", "destination_city"], measures: ["route_pax", "route_freight_t", "route_mail_t"], sort: { by: "route_pax", dir: "desc" }, limit: 50, viz: "table" }, 12),
     ],
   },
   {

@@ -1,11 +1,13 @@
 import { compileSpec, SpecError } from "./spec.js";
 import { openDb } from "./db.js";
-import { renderWidget, autoTitle, label, toCsv, chooseViz, hideTip } from "./charts.js";
+import { renderWidget, autoTitle, label, toCsv, chooseViz, canSplit, hideTip } from "./charts.js";
 import { STARTERS } from "./starter.js";
 import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare } from "./store.js";
 import * as AI from "./ai.js";
 import { initCatalog } from "./catalog.js";
 import { chartVideoPanel, canAnimate } from "./race.js";
+import { canMap } from "./map3d.js";
+import { canBlocks, canSurface } from "./blocks3d.js";
 import { source as libSource } from "./libs.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -16,7 +18,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const FILTER_DIMS = ["fy", "segment", "airline_type", "airline", "carrier_origin", "carrier", "direction", "country", "origin", "destination", "route"];
 
-const S = { catalog: null, db: null, base: "", dashboards: [], current: null, filters: {}, cache: new Map(), tableMode: new Set(), draft: null, draftIdx: null, meta: null };
+const S = { catalog: null, db: null, base: "", dashboards: [], current: null, filters: {}, cache: new Map(), view: new Map(), draft: null, draftIdx: null, meta: null };
 
 // ---------- boot
 async function boot() {
@@ -170,7 +172,16 @@ async function renderDashboard() {
     const mk = (txt, title, fn) => { const b = el("button", { textContent: txt, title, ariaLabel: title }); b.onclick = fn; tools.append(b); return b; };
     const card = el("article", { className: `card w-${w.w || 6}`, id: `w-${w.id}` }, el("div", { className: "card-head" }, el("div", {}, el("h3", { textContent: w.title || autoTitle(w.spec, S.catalog) }), el("p", { id: `sub-${w.id}` })), tools), body);
     if (canAnimate(w.spec)) mk("▶", "Play as video", () => openChartVideo(w));
-    mk("▦", "Toggle table view", () => { S.tableMode.has(w.id) ? S.tableMode.delete(w.id) : S.tableMode.add(w.id); paint(); });
+    const own = chooseViz(w.spec, S.catalog), views = [];           // other ways to look at the same numbers; click again to go back
+    const view = (viz, text, title) => {
+      const b = mk(text, title, () => { S.view.get(w.id) === viz ? S.view.delete(w.id) : S.view.set(w.id, viz); pressed(); paint(); });
+      views.push([viz, b]);
+    };
+    const pressed = () => views.forEach(([viz, b]) => (b.ariaPressed = String(S.view.get(w.id) === viz)));
+    if (canSplit(w.spec, S.catalog) && own !== "multiples") view("multiples", "Split", "Toggle small multiples");
+    if (canBlocks(w.spec) && !["bar3d", "surface3d", "map3d"].includes(own)) view("bar3d", "3D", "Toggle 3D blocks");
+    view("table", "▦", "Toggle table view");
+    pressed();
     mk("⤓", "Download CSV", async () => { const r = await runSpec(w.spec); const a = el("a", { href: URL.createObjectURL(new Blob([toCsv(r.cols, r.rows)], { type: "text/csv" })), download: `${w.id}.csv` }); a.click(); });
     mk("</>", "View SQL", async () => { const r = await runSpec(w.spec); openModal("SQL for “" + (w.title || autoTitle(w.spec, S.catalog)) + "”", el("div", {}, el("p", { className: "hint", textContent: "Generated from the chart spec – read-only. Global filters are included." }), el("pre", { textContent: r.sql }), el("details", {}, el("summary", { textContent: "Chart spec (JSON)" }), el("pre", { textContent: JSON.stringify(w.spec, null, 2) })))); });
     mk("✎", "Edit widget", () => openBuilder(i));
@@ -181,7 +192,7 @@ async function renderDashboard() {
         const r = await runSpec(w.spec);
         if (gen !== S.gen) return;
         body.classList.remove("loading");
-        const used = renderWidget(body, { spec: w.spec, cols: r.cols, rows: r.rows, catalog: S.catalog, onPick: crossFilter, forceTable: S.tableMode.has(w.id) });
+        const used = renderWidget(body, { spec: w.spec, cols: r.cols, rows: r.rows, catalog: S.catalog, onPick: crossFilter, force: views.some(([viz]) => viz === S.view.get(w.id)) ? S.view.get(w.id) : null });
         $(`#sub-${w.id}`).textContent = `${r.rows.length} row${r.rows.length === 1 ? "" : "s"} · ${r.ms ? r.ms.toFixed(0) + " ms" : "cached"}${filterNote(w.spec)}`;
       } catch (e) {
         body.classList.remove("loading");
@@ -273,6 +284,13 @@ function syncBuilder() {
   }));
   $("#b-addfilter").onclick = () => { const d = f.dimensions.find((x) => S.catalog.dimensions[x].kind === "category" && x !== "airline_type") || f.dimensions[0]; (spec.filters ||= []).push({ dim: d, op: "in", values: [] }); syncBuilder(); };
   // options
+  for (const [viz, name, ok, needs] of [["multiples", "Small multiples", canSplit(spec, S.catalog), "two dimensions, one over time"], ["bar3d", "3D blocks", canBlocks(spec), "two dimensions"],
+    ["surface3d", "3D surface", canSurface(spec), "Month + Fiscal year"], ["map3d", "3D route map", canMap(spec), "Route, or Origin + Destination"]]) {
+    const opt = $(`#b-viz option[value=${viz}]`);
+    opt.disabled = !ok;
+    opt.textContent = ok ? name : `${name} (needs ${needs})`;
+    if (!ok && spec.viz === viz) delete spec.viz;
+  }
   $("#b-viz").value = spec.viz || "auto";
   $("#b-viz").onchange = (e) => { spec.viz = e.target.value; schedulePreview(); };
   const topDim = $("#b-topdim"), topMeas = $("#b-topmeas"), topN = $("#b-topn");

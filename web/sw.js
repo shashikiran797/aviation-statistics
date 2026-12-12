@@ -1,9 +1,9 @@
 // Offline support. App shell: stale-while-revalidate. Vendor (DuckDB-WASM etc): cache-first.
 // Data: network-first with cache fallback. Range requests (Parquet) go straight to the network.
-const V = "v7";
+const V = "v9";
 const SHELL = `shell-${V}`, VENDOR = `vendor-${V}`, DATA = `data-${V}`;
 const PRECACHE = ["./", "index.html", "styles.css", "manifest.webmanifest", "icons/icon.svg", "icons/favicon-32.png",
-  "src/ai.js", "src/app.js", "src/catalog.js", "src/charts.js", "src/db.js", "src/format.js", "src/libs.js",
+  "src/ai.js", "src/app.js", "src/blocks3d.js", "src/camera3d.js", "src/catalog.js", "src/charts.js", "src/db.js", "src/format.js", "src/geo.js", "src/libs.js", "src/map3d.js",
   "src/race.js", "src/spec.js", "src/starter.js", "src/store.js"];
 
 self.addEventListener("install", e => {

@@ -27,7 +27,7 @@ function schema(catalog) {
     filters: { type: "array", items: filter },
     top: { anyOf: [{ type: "null" }, { type: "object", properties: { dim: { enum: dims }, measure: { enum: meas }, n: { type: "integer" } }, required: ["dim", "measure", "n"] }] },
     sort: { anyOf: [{ type: "null" }, { type: "object", properties: { by: { type: "string" }, dir: { enum: ["asc", "desc"] } }, required: ["by", "dir"] }] },
-    limit: { anyOf: [{ type: "null" }, { type: "integer" }] }, viz: { enum: ["auto", "line", "bar", "heatmap", "table"] } }, required: ["fact", "dimensions", "measures"] };
+    limit: { anyOf: [{ type: "null" }, { type: "integer" }] }, viz: { enum: ["auto", "line", "bar", "heatmap", "table", "multiples", "bar3d", "surface3d", "map3d"] } }, required: ["fact", "dimensions", "measures"] };
 }
 
 function factBlock(catalog, factId) {
@@ -45,10 +45,10 @@ export function systemPrompt(catalog) {
   const ids = Object.keys(catalog.facts);
   const [a, b] = [ids[0], ids[1] || ids[0]];
   return `You turn questions about Indian aviation statistics into ONE JSON chart spec. Reply with JSON only.
-Spec: {"fact":id,"dimensions":[ids],"measures":[ids],"filters":[{"dim":id,"op":"in"|"not_in"|"between","values":[...]}],"top":null|{"dim":id,"measure":id,"n":int},"sort":null|{"by":id,"dir":"asc"|"desc"},"limit":null|int,"viz":"auto"|"line"|"bar"|"heatmap"|"table"}
+Spec: {"fact":id,"dimensions":[ids],"measures":[ids],"filters":[{"dim":id,"op":"in"|"not_in"|"between","values":[...]}],"top":null|{"dim":id,"measure":id,"n":int},"sort":null|{"by":id,"dir":"asc"|"desc"},"limit":null|int,"viz":"auto"|"line"|"bar"|"heatmap"|"table"|"multiples"|"bar3d"|"surface3d"|"map3d"}
 Pick the fact that fits: Indian airlines' domestic/international statistics use "airline_monthly"; domestic routes, city pairs and airports use "route_monthly"; international traffic (foreign carriers, countries, to/from India, international routes) uses "intl_airline_monthly" (by carrier), "intl_country_quarterly" (by country) or "intl_citypair_quarterly" (international routes). Use ONLY that fact's dimension and measure ids; copy filter values exactly from the lists.
 ${ids.map((f) => factBlock(catalog, f)).join("\n")}
-Rules: first dimension is the X axis, second is the series. Use "period" on X for monthly trends, "fy" for yearly. "Top N airlines/routes" => top {"dim":"airline" or "route",...} and that dimension must also be in dimensions. Fiscal years look like "2017-18". Leave filters empty unless the question names a value. Do not add airline_type filters.
+Rules: first dimension is the X axis, second is the series. Use "period" on X for monthly trends, "fy" for yearly. "Top N airlines/routes" => top {"dim":"airline" or "route",...} and that dimension must also be in dimensions. Fiscal years look like "2017-18". Leave filters empty unless the question names a value. Do not add airline_type filters. Use viz "multiples" when asked for one small chart per airline/route etc over time. Use viz "surface3d" only when asked for a surface or seasons: dimensions ["month","fy"]. Use viz "bar3d" when asked for a 3D chart: it needs exactly two dimensions. Use viz "map3d" only when asked for a map of domestic routes: fact "route_monthly", dimensions ["origin_city","destination_city"].
 Examples:
 Q: Passengers by fiscal year -> {"fact":"${a}","dimensions":["fy"],"measures":["pax"],"filters":[],"top":null,"sort":null,"limit":null,"viz":"auto"}
 Q: Top 5 airlines by passengers in 2018-19 by month -> {"fact":"${a}","dimensions":["month","airline"],"measures":["pax"],"filters":[{"dim":"fy","op":"in","values":["2018-19"]}],"top":{"dim":"airline","measure":"pax","n":5},"sort":null,"limit":null,"viz":"line"}

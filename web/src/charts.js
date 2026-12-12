@@ -1,6 +1,10 @@
-// Renders a widget (chart spec + result rows) as KPI tiles, line/bar/heatmap charts or a table.
+// Renders a widget (chart spec + result rows) as KPI tiles, line/bar/heatmap charts, small multiples, 3D blocks, a 3D route map or a table.
 import { Plot } from "./libs.js";
 import { fmt, fmtFull, monthLabel, toDate } from "./format.js";
+import { canMap, renderMap } from "./map3d.js";
+import { canBlocks, canSurface, renderBlocks } from "./blocks3d.js";
+import { innerWidthOf } from "./camera3d.js";
+import { monthsBetween } from "./race.js";
 
 const MAX_SERIES = 8;
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -31,7 +35,8 @@ export function label(catalog, id) {
 export function chooseViz(spec, catalog) {
   const dims = spec.dimensions || [];
   if (!dims.length) return "kpi";
-  const v = spec.viz && spec.viz !== "auto" ? spec.viz : null;
+  const fits = { map3d: canMap, bar3d: canBlocks, surface3d: canSurface, multiples: (s) => canSplit(s, catalog) }[spec.viz];
+  const v = spec.viz && spec.viz !== "auto" && (!fits || fits(spec)) ? spec.viz : null;
   if (v === "table") return "table";
   if (v === "heatmap") return dims.length >= 2 ? "heatmap" : "bar";
   if (v) return v;
@@ -142,7 +147,7 @@ function axisTick(m, catalog) {
 }
 
 /** One chart for one measure. */
-function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, order }) {
+function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, order, panel }) {
   const [d0, d1] = spec.dimensions;
   const M = catalog.measures[measure];
   const timeX = catalog.dimensions[d0].kind === "time";
@@ -154,6 +159,12 @@ function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, o
   const crowded = !timeX && nX * 62 > width;                              // categorical labels that would collide
   const xT = { label: null, ...(timeX ? { tickFormat: (d) => monthLabel(d), ticks: width < 480 ? 4 : 8 } : { tickRotate: crowded ? -40 : 0 }) };
   if (crowded) base.marginBottom = 58;
+  if (panel) {                                                           // a small multiple: little room, and a scale shared with its neighbours
+    const xs = data.map((r) => r.__x);
+    Object.assign(base, { height: 120, marginLeft: 44, marginRight: timeX ? 14 : 42, marginTop: 8, marginBottom: 22 });
+    Object.assign(y, { ticks: 3 }, panel.domain ? { domain: panel.domain } : {});
+    Object.assign(xT, { tickRotate: 0, ticks: timeX ? 3 : [...new Set([xs[0], xs[Math.floor((xs.length - 1) / 2)], xs.at(-1)])] });
+  }
   let marks, svg;
   const colorDomain = d1 ? order : null;
   const fillScale = d1 ? { color: { domain: order, range: colors.slice(0, order.length) } } : {};
@@ -186,7 +197,7 @@ function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, o
 }
 
 /** Attach hover tooltip + click cross-filter to a rendered chart. */
-function interact(host, svg, { kind, data, spec, catalog, measure, order, colors, onPick }) {
+function interact(host, svg, { kind, data, spec, catalog, measure, order, colors, onPick, name }) {
   const [d0, d1] = spec.dimensions;
   const M = catalog.measures[measure];
   const timeX = catalog.dimensions[d0].kind === "time";
@@ -216,7 +227,7 @@ function interact(host, svg, { kind, data, spec, catalog, measure, order, colors
       hair.style.left = sb.left - hb.left + pos[best] + "px";
       const at = data.filter((r) => !r.__gap && String(+toDate(r.__x) || r.__x) === String(+toDate(xs[best]) || xs[best]));
       const box = el("div");
-      box.append(el("div", "th", xLabel(xs[best])));
+      box.append(el("div", "th", (name ? `${name} · ` : "") + xLabel(xs[best])));
       if (d1) {
         const vis = at.filter((r) => order.includes(r.__s)).sort((a, b) => (b[measure] || 0) - (a[measure] || 0));
         vis.forEach((r) => box.append(row(r.__s, fmtFull(r[measure]), colors[order.indexOf(r.__s)])));
@@ -253,12 +264,94 @@ function interact(host, svg, { kind, data, spec, catalog, measure, order, colors
   });
 }
 
-export function renderWidget(host, { spec, cols, rows, catalog, onPick, forceTable }) {
+const isOrdered = (catalog, d) => !!catalog.dimensions[d].ordered || catalog.dimensions[d].kind === "time";
+/** Small multiples need a sequence to run along, and a second dimension to make one panel of each value. */
+export const canSplit = (spec, catalog) => (spec.dimensions || []).length === 2 && !!spec.measures?.length && spec.dimensions.some((d) => isOrdered(catalog, d));
+
+/**
+ * Chart rows -> { x, by, panels: [{ name, data }], hidden } for one measure. Every panel has a row for every x (null where there is no
+ * data, so the line breaks). Panels are ranked by total and cut to `top`, unless they have a natural order.
+ */
+export function splitPanels(spec, rows, catalog, measure, top) {
+  const [d0, d1] = spec.dimensions;
+  const [x, by] = isOrdered(catalog, d0) ? [d0, d1] : [d1, d0];
+  const time = catalog.dimensions[x].kind === "time", values = catalog.dimensions[x].values;
+  const key = (r) => (time ? +toDate(r[x]) : String(r[x]));
+  let xs = [...new Set(rows.map(key))].sort((a, b) => (time ? a - b : values.indexOf(a) - values.indexOf(b)));
+  if (time && xs.length) xs = monthsBetween(xs[0], xs.at(-1));
+  const found = new Map();
+  for (const r of rows) {
+    const v = r[measure];
+    if (v === null || v === undefined) continue;
+    const name = String(r[by]);
+    if (!found.has(name)) found.set(name, { name, total: 0, at: new Map() });
+    const p = found.get(name);
+    p.total += v;
+    p.at.set(key(r), v);
+  }
+  let list = [...found.values()];
+  if (isOrdered(catalog, by)) list.sort((a, b) => catalog.dimensions[by].values.indexOf(a.name) - catalog.dimensions[by].values.indexOf(b.name));
+  else list = list.sort((a, b) => b.total - a.total).slice(0, top);
+  const row = (p, k) => { const v = time ? new Date(k) : k, has = p.at.has(k); return { __x: v, [x]: v, __s: null, [measure]: has ? p.at.get(k) : null, __gap: !has }; };
+  return { x, by, panels: list.map((p) => ({ name: p.name, data: xs.map((k) => row(p, k)) })), hidden: found.size - list.length };
+}
+
+const splitStates = new WeakMap();                                       // spec -> choices, so a filter change keeps them
+function multiples(host, { spec, rows, catalog }) {
+  if (!splitStates.has(spec)) splitStates.set(spec, { top: 12, same: true, measure: spec.measures[0] });
+  const S = splitStates.get(spec);
+  if (!spec.measures.includes(S.measure)) S.measure = spec.measures[0];
+  const select = (cls, name, options, value, set) => {
+    const s = el("select", cls);
+    s.setAttribute("aria-label", name);
+    for (const [v, text] of options) { const o = el("option", "", text); o.value = v; s.append(o); }
+    s.value = value;
+    s.onchange = () => { set(s.value); draw(); };
+    return s;
+  };
+  const measureSel = select("sm-measure", "Measure", spec.measures.map((m) => [m, label(catalog, m)]), S.measure, (v) => (S.measure = v));
+  const topSel = select("sm-top", "How many to show", [12, 24, 48].map((n) => [n, `Top ${n}`]), S.top, (v) => (S.top = Number(v)));
+  const scaleSel = select("sm-scale", "Vertical scale", [["1", "Same scale"], ["", "Own scale each"]], S.same ? "1" : "", (v) => (S.same = !!v));
+  measureSel.hidden = spec.measures.length < 2;
+  const bar = el("div", "frow"), grid = el("div", "multiples"), info = el("p", "hint");
+  bar.append(measureSel, topSel, scaleSel);
+  host.append(bar, grid, info);
+  const draw = () => {
+    const m = S.measure, M = catalog.measures[m];
+    const { x, by, panels, hidden } = splitPanels(spec, rows, catalog, m, S.top);
+    topSel.hidden = panels.length + hidden <= 12 || isOrdered(catalog, by);
+    const all = panels.flatMap((p) => p.data.map((r) => r[m])).filter((v) => v !== null);
+    const domain = S.same && all.length ? [M.additive ? Math.min(0, ...all) : Math.min(...all), Math.max(...all)] : null;
+    const gap = 14, room = innerWidthOf(host), cols = Math.max(1, Math.floor((room + gap) / (230 + gap)));
+    const width = Math.floor((room - gap * (cols - 1)) / cols);
+    grid.style.gridTemplateColumns = `repeat(${cols}, ${width}px)`;
+    const one = { ...spec, dimensions: [x], measures: [m] }, colors = palette();
+    grid.replaceChildren(...panels.map((p) => {
+      const box = el("div", "panel"), chart = el("div");
+      chart.style.position = "relative";
+      const { svg } = oneChart({ data: p.data, spec: one, catalog, measure: m, kind: "line", width, colors, panel: { domain } });
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", `${p.name}, ${M.label}`);
+      chart.append(svg);
+      box.append(el("div", "panel-name", p.name), chart);
+      interact(chart, svg, { kind: "line", data: p.data, spec: one, catalog, measure: m, order: null, colors, name: p.name });
+      return box;
+    }));
+    info.textContent = !panels.length ? `No ${M.label.toLowerCase()} published for these filters.`
+      : `${M.label}, one chart per ${label(catalog, by).toLowerCase()}. ${S.same ? "All charts share one vertical scale, so heights compare." : "Each chart has its own vertical scale: compare shapes, not heights."}${hidden ? ` ${hidden} smaller ones not shown.` : ""}`;
+  };
+  draw();
+}
+
+export function renderWidget(host, { spec, cols, rows, catalog, onPick, force }) {
   host.replaceChildren();
-  let viz = forceTable ? "table" : chooseViz(spec, catalog);
+  let viz = force || chooseViz(spec, catalog);
   if (!rows.length) { host.append(el("div", "empty", "No rows match these filters.")); return viz; }
   if (viz === "kpi") { host.append(kpis(rows, spec, catalog)); return viz; }
   if (viz === "table" || !spec.measures.length) { host.append(tableView(cols, rows, catalog)); return "table"; }
+  if (viz === "multiples") { multiples(host, { spec, rows, catalog }); return viz; }
+  if (viz === "bar3d" || viz === "surface3d") { renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideTip }); return viz; }
+  if (viz === "map3d") { renderMap(host, { spec, rows, catalog, onPick, showTip, hideTip }); return viz; }
   let data = prep(rows, spec, catalog);
   if (viz === "line" || (viz !== "bar" && viz !== "heatmap")) data = withGaps(data, spec, catalog);
   const d0 = spec.dimensions[0];
