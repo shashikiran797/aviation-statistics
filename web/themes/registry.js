@@ -13,6 +13,8 @@ export const THEMES = [
     swatch: ["#f5f5f3", "#fcfcfb", "#2a78d6", "#eb6834", "#1baf7a"] },
   { id: "board", name: "Departure Board", blurb: "An airport board: gate rail, boarding-pass cards, split-flap numbers, amber on black.", modes: false, js: true, color: "#07080a",
     swatch: ["#07080a", "#171a1f", "#ffb000", "#3ee0ff", "#6bff8a"] },
+  { id: "gazette", name: "Gazette", blurb: "A broadsheet: masthead, serif headlines, ruled columns instead of boxes, ink on newsprint.", modes: false, color: "#f4efe4",
+    swatch: ["#f4efe4", "#1b1713", "#8c1c13", "#1f4e79", "#b07d12"] },
 ];
 export const DEFAULT = "classic";
 const KEY = "dgca.skin";

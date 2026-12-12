@@ -1,0 +1,98 @@
+/* Gazette: a broadsheet. Masthead on top, serif type, ruled columns instead of boxes, ink on newsprint. Light only. */
+html:root[data-skin="gazette"]{
+  color-scheme:light;
+  --bg:#f4efe4; --surface:#faf6ec; --surface-2:#ece5d4; --line:#cfc6b0; --grid:#e1d9c6;
+  --text:#1b1713; --text-2:#4a4339; --text-3:#7a705f; --accent:#8c1c13; --accent-ink:#fbf6ea;
+  --series-1:#8c1c13; --series-2:#1f4e79; --series-3:#b07d12; --series-4:#2f6b4f; --series-5:#6b3f7a; --series-6:#0e7c86; --series-7:#c8553d; --series-8:#3a3a3a;
+  --seq-0:#d6e0ea; --seq-1:#8fb0cf; --seq-2:#3f7099; --seq-3:#17385a;
+  --good:#2f6b4f; --good-ink:#2f6b4f; --crit:#b3261e; --loss:#b3261e; --gain:#1f4e79; --shadow:none; --video-bg:#f4efe4;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif;
+  --sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+}
+html[data-skin="gazette"] body{font-family:var(--serif);font-size:14.5px;line-height:1.5;background:
+  radial-gradient(1px 1px at 20% 30%,rgba(0,0,0,.05),transparent),var(--bg)}
+html[data-skin="gazette"] :is(button,select,input,textarea){font-family:var(--sans)}
+html[data-skin="gazette"] svg:not(.ico) text{font-family:var(--sans)!important}
+html[data-skin="gazette"] ::selection{background:var(--accent);color:var(--accent-ink)}
+
+/* controls: small, square, sans */
+html[data-skin="gazette"] button{border-radius:0;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;background:transparent;border:1px solid var(--text)}
+html[data-skin="gazette"] button:hover{background:var(--text);color:var(--bg)}
+html[data-skin="gazette"] button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-skin="gazette"] button.primary:hover{background:#6e140d;filter:none}
+html[data-skin="gazette"] button.ghost{border-color:transparent}
+html[data-skin="gazette"] button.ghost:hover{background:var(--surface-2);color:var(--text)}
+html[data-skin="gazette"] :is(select,input[type=text],input[type=number],input[type=search],textarea){border-radius:0;background:var(--surface);border-color:var(--text-3)}
+
+/* masthead */
+html[data-skin="gazette"] .topbar{display:grid;grid-template-columns:1fr;justify-items:center;gap:10px;padding:22px 28px 0;background:transparent;border-bottom:0;position:static;text-align:center}
+html[data-skin="gazette"] .brand{grid-column:1;flex-direction:column;gap:4px;width:100%}
+html[data-skin="gazette"] .brand>div{display:flex;flex-direction:column;align-items:center}
+html[data-skin="gazette"] .brand-mark{font-size:20px;color:var(--accent);order:-1}
+html[data-skin="gazette"] .brand h1{font-family:var(--serif);font-weight:700;font-size:clamp(28px,5.2vw,58px);letter-spacing:-.01em;line-height:1.05;font-variant:small-caps}
+html[data-skin="gazette"] .brand p{margin-top:8px;width:100%;padding:5px 0;border-top:3px double var(--text);border-bottom:1px solid var(--text);font-size:12px;font-style:italic;letter-spacing:.02em;color:var(--text-2)}
+html[data-skin="gazette"] .views{order:2;background:transparent;border-radius:0;padding:0;gap:0;justify-content:center;flex-wrap:wrap}
+html[data-skin="gazette"] .views button{border:0;border-radius:0;padding:7px 16px;font-size:12px;letter-spacing:.1em;border-right:1px solid var(--line)}
+html[data-skin="gazette"] .views button:last-child{border-right:0}
+html[data-skin="gazette"] .views button:hover{background:transparent;color:var(--accent)}
+html[data-skin="gazette"] .views button.on{background:transparent;color:var(--accent);box-shadow:none;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+html[data-skin="gazette"] .top-actions{order:3;justify-content:center;width:100%;padding:10px 0;border-top:1px solid var(--text);border-bottom:3px double var(--text)}
+html[data-skin="gazette"] .menu{top:auto;right:28px;margin-top:8px;border-radius:0;background:var(--surface);border:1px solid var(--text);box-shadow:4px 4px 0 var(--text)}
+html[data-skin="gazette"] .menu button{border:0;text-transform:none;letter-spacing:0;font-size:13px}
+html[data-skin="gazette"] .menu button:hover{background:var(--surface-2);color:var(--text)}
+
+html[data-skin="gazette"] .filters{background:transparent;border-bottom:1px solid var(--line);padding:12px 28px;justify-content:center}
+html[data-skin="gazette"] .filters .f-lbl{font-family:var(--sans);font-size:10.5px;letter-spacing:.2em;color:var(--accent);font-weight:700}
+html[data-skin="gazette"] .xf{border-radius:0;background:transparent;border-color:var(--accent);color:var(--accent)}
+html[data-skin="gazette"] :is(.pop,.tip){border-radius:0;background:var(--surface);border:1px solid var(--text);box-shadow:3px 3px 0 var(--text)}
+html[data-skin="gazette"] main{padding:22px 28px 56px}
+html[data-skin="gazette"] .status{font-style:italic;text-align:center}
+
+/* ruled columns instead of boxes */
+html[data-skin="gazette"] .grid{gap:0 34px}
+html[data-skin="gazette"] .card{background:transparent;border:0;border-top:3px solid var(--text);border-radius:0;box-shadow:none;margin-bottom:30px;position:relative}
+html[data-skin="gazette"] .card.w-3,html[data-skin="gazette"] .card.w-4,html[data-skin="gazette"] .card.w-8{padding:0}
+html[data-skin="gazette"] .card::before{content:"";position:absolute;top:3px;left:0;right:0;border-top:1px solid var(--text)}
+html[data-skin="gazette"] .card-head{padding:14px 0 0;align-items:flex-start}
+html[data-skin="gazette"] .card-head h3{font-family:var(--serif);font-size:19px;font-weight:700;line-height:1.2;letter-spacing:-.005em}
+html[data-skin="gazette"] .card-head p{font-style:italic;font-size:12.5px;margin-top:3px}
+html[data-skin="gazette"] .card-body{padding:12px 0 6px}
+html[data-skin="gazette"] .card-tools button{border:0;padding:2px 7px;text-transform:none}
+html[data-skin="gazette"] .card-tools button:hover{background:var(--surface-2);color:var(--accent)}
+html[data-skin="gazette"] .card-tools .card-menu{border-radius:0;background:var(--surface);border:1px solid var(--text)}
+html[data-skin="gazette"] .legend{padding:0 0 8px;font-family:var(--sans);font-size:11.5px}
+html[data-skin="gazette"] .legend i{height:9px;width:9px;border-radius:0}
+
+/* headline numbers */
+html[data-skin="gazette"] .kpis{gap:0;padding:4px 0}
+html[data-skin="gazette"] .kpi{padding:2px 34px 2px 0;margin-right:34px;border-right:1px solid var(--line)}
+html[data-skin="gazette"] .kpi:last-child{border-right:0}
+html[data-skin="gazette"] .kpi .v{font-family:var(--serif);font-weight:700;font-size:44px;letter-spacing:-.03em;line-height:1.05;color:var(--text)}
+html[data-skin="gazette"] .kpi .l{font-family:var(--sans);font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);margin-top:2px}
+
+html[data-skin="gazette"] table.t{font-family:var(--sans);font-size:12.5px}
+html[data-skin="gazette"] table.t th{background:var(--bg);color:var(--text);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px;border-bottom:2px solid var(--text)}
+html[data-skin="gazette"] table.t td{border-bottom:1px dotted var(--text-3)}
+html[data-skin="gazette"] table.t tbody tr:hover td{background:var(--surface-2)}
+
+html[data-skin="gazette"] dialog{border-radius:0;background:var(--bg);border:1px solid var(--text);box-shadow:8px 8px 0 rgba(27,23,19,.85)}
+html[data-skin="gazette"] dialog::backdrop{background:rgba(40,32,20,.5);backdrop-filter:none}
+html[data-skin="gazette"] .builder-head{border-bottom:3px double var(--text)}
+html[data-skin="gazette"] .builder-foot{border-top:1px solid var(--text)}
+html[data-skin="gazette"] .builder-head h2{font-family:var(--serif);font-size:20px}
+html[data-skin="gazette"] :is(.tile,.story,.rank,.face,.cat-row,.cat-sections,.ai-tier,.chip,.slot,.preview .card-body,.skin-card,.skin-sw){border-radius:0}
+html[data-skin="gazette"] .tile{background:transparent;border:0;border-top:2px solid var(--text)}
+html[data-skin="gazette"] :is(.page-head h2,.page h2){font-family:var(--serif);font-size:34px;letter-spacing:-.01em}
+html[data-skin="gazette"] .eyebrow{font-family:var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+html[data-skin="gazette"] .cat-sections button.on{background:var(--text);color:var(--bg)}
+html[data-skin="gazette"] #view-catalog{padding-top:22px}
+html[data-skin="gazette"] a{color:var(--accent)}
+html[data-skin="gazette"] :is(code,pre){background:var(--surface-2);border:1px solid var(--line);border-radius:0}
+
+@media (max-width:900px){
+  html[data-skin="gazette"] .topbar{padding:14px 12px 0}
+  html[data-skin="gazette"] main{padding:14px 12px 40px}
+  html[data-skin="gazette"] .views button{padding:6px 10px}
+  html[data-skin="gazette"] .kpi{padding-right:18px;margin-right:18px}
+  html[data-skin="gazette"] .kpi .v{font-size:34px}
+}

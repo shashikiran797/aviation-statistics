@@ -194,6 +194,9 @@ Classic keeps its light/dark toggle (◐). **Departure Board** is a different la
 boarding-pass cards with a perforated head, split-flap numbers, and the data status scrolling as a ticker along the bottom (it folds back to a top strip on phones).
 
 ![Departure Board theme](screenshots/51-theme-departure-board.png)
+**Gazette** is a light broadsheet: centred masthead, serif headlines, ruled columns instead of boxes, large serif numerals.
+
+![Gazette theme](screenshots/53-theme-gazette.png)
 ![Theme picker](screenshots/52-theme-picker.png)
 
 ### Adding a theme
