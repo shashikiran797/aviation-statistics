@@ -1,0 +1,50 @@
+// Themes ("skins"). A theme is a folder: themes/<id>/theme.css (required) and themes/<id>/theme.js (optional).
+//
+// To add one:
+//   1. make themes/<id>/theme.css; scope everything under  html[data-skin="<id>"]  and set the colour tokens
+//      from styles.css (--bg --surface --surface-2 --line --text --text-2 --text-3 --accent --series-1..8 --seq-0..3 ...)
+//      on  html:root[data-skin="<id>"]  so they beat the light/dark rules; set `color-scheme` to light or dark
+//      (charts and the video read it).
+//   2. optionally make themes/<id>/theme.js exporting  activate(ctx)  that may return a  deactivate()  function.
+//   3. add one entry below, and the file names to PRECACHE in sw.js.
+// Nothing else in the app knows about individual themes.
+export const THEMES = [
+  { id: "classic", name: "Classic", blurb: "Clean cards, light or dark.", modes: true, color: "#2a78d6",
+    swatch: ["#f5f5f3", "#fcfcfb", "#2a78d6", "#eb6834", "#1baf7a"] },
+  { id: "board", name: "Departure Board", blurb: "An airport board: gate rail, boarding-pass cards, split-flap numbers, amber on black.", modes: false, js: true, color: "#07080a",
+    swatch: ["#07080a", "#171a1f", "#ffb000", "#3ee0ff", "#6bff8a"] },
+];
+export const DEFAULT = "classic";
+const KEY = "dgca.skin";
+const ok = (id) => THEMES.some((t) => t.id === id);
+
+export function current() {
+  let id = null;
+  try { id = new URLSearchParams(location.search).get("skin") || localStorage.getItem(KEY); } catch { /* storage blocked */ }
+  return ok(id) ? id : DEFAULT;
+}
+
+let undo = null, token = 0;
+/** Switch theme: swaps the stylesheet, runs the theme's optional script, remembers the choice. Resolves when the CSS is in. */
+export async function apply(id, { remember = true } = {}) {
+  if (!ok(id)) id = DEFAULT;
+  const t = THEMES.find((x) => x.id === id), mine = ++token, root = document.documentElement;
+  if (undo) { try { undo(); } catch { /* a broken theme must not break the next one */ } undo = null; }
+  if (id !== DEFAULT) {
+    let link = document.getElementById("skin-css");
+    if (!link) { link = document.createElement("link"); link.rel = "stylesheet"; link.id = "skin-css"; document.head.append(link); }
+    const href = `themes/${id}/theme.css`;
+    if (!link.getAttribute("href")?.endsWith(href)) {
+      await new Promise((res) => { link.onload = link.onerror = res; link.href = href; });
+    }
+  } else document.getElementById("skin-css")?.remove();
+  if (mine !== token) return;  // a newer choice won while this one was loading
+  root.dataset.skin = id;
+  root.dataset.modes = t.modes ? "yes" : "none";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.color);
+  if (remember) try { localStorage.setItem(KEY, id); } catch { /* ignore */ }
+  if (t.js) {
+    try { const m = await import(`./${id}/theme.js`); if (mine === token) undo = m.activate?.({ root }) || null; else m.activate?.({ root })?.(); } catch (e) { console.warn(`theme ${id}: script failed`, e); }
+  }
+  dispatchEvent(new CustomEvent("skinchange", { detail: id }));
+}

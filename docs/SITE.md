@@ -186,3 +186,21 @@ This repo already includes steps 1 and 3 (the `.gitignore` exception, the commit
 - **Size:** `web/vendor` is ~39 MB and `web/data` ~10 MB, well under the 1 GB Pages limit.
 - **Scheduled refresh (optional):** a weekly workflow can run `make update`, commit changes to `web/data` and let the push trigger the deploy.
   Run AI repair tasks locally; CI does not run them.
+
+
+## Themes
+**◧ Theme** (top bar) opens the theme picker; the choice is remembered on the device, and `?skin=board` previews one without saving it.
+Classic keeps its light/dark toggle (◐). **Departure Board** is a different layout, not just new colours: a gate rail on the left with a live clock,
+boarding-pass cards with a perforated head, split-flap numbers, and the data status scrolling as a ticker along the bottom (it folds back to a top strip on phones).
+
+![Departure Board theme](screenshots/51-theme-departure-board.png)
+![Theme picker](screenshots/52-theme-picker.png)
+
+### Adding a theme
+A theme is a folder plus one line in the registry; the app knows nothing about individual themes.
+1. `web/themes/<id>/theme.css`: scope rules under `html[data-skin="<id>"]`, set the colour tokens from `styles.css` on `html:root[data-skin="<id>"]`
+   (`--bg --surface --surface-2 --line --text --text-2 --text-3 --accent --series-1..8 --seq-0..3 --loss ...`) and `color-scheme: light|dark`
+   (charts, 3D views and the video read the tokens and the scheme, so they follow automatically). Layout is free: the DOM is the same, so a theme can move the nav, reshape cards, and so on.
+2. Optional `web/themes/<id>/theme.js` exporting `activate({root})`, which may return a cleanup function (the board's clock lives here).
+3. Add `{ id, name, blurb, modes, js, color, swatch }` to `THEMES` in `web/themes/registry.js` and the files to `PRECACHE` in `web/sw.js`.
+`node --test web/test/themes.test.mjs` checks that every registered theme has its files.

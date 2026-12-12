@@ -234,3 +234,12 @@ a.btn{display:inline-block;background:var(--surface);border:1px solid var(--line
 .card.full .card-head h3{font-size:18px}.card.full .card-body{flex:1}.card.full .tbl-wrap{max-height:none;overflow:visible}
 .card.full .card-tools .ico{width:18px;height:18px}
 .card.full .kpis{gap:56px;padding-top:24px}.card.full .kpi .v{font-size:clamp(36px,5vw,72px)}.card.full .kpi .l{font-size:16px}
+
+/* theme picker + themes that have no light/dark modes */
+html[data-modes="none"] #btn-theme{display:none}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.skin-card{display:grid;gap:8px;text-align:left;padding:12px;border-radius:12px;height:auto}
+.skin-card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.skin-card b{font-size:14px}.skin-card span{color:var(--text-3);font-size:12px;text-transform:none;letter-spacing:0;font-weight:400}
+.skin-sw{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}.skin-sw i{flex:1}.skin-sw i:first-child{flex:2}
+.skins+.hint{margin-top:14px}

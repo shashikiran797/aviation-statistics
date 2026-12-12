@@ -10,6 +10,7 @@ import { chartVideoPanel, canAnimate, slug } from "./race.js";
 import { canMap } from "./map3d.js";
 import { canBlocks, canSurface, startsIn3d } from "./blocks3d.js";
 import { source as libSource } from "./libs.js";
+import * as Skins from "../themes/registry.js";
 import { loadFacts } from "./facts.js";
 import { parsePath, path } from "./pages.js";
 import { lookPage } from "./profile.js";
@@ -414,6 +415,21 @@ function openModal(title, body) {
   if (!m.open) m.showModal();
 }
 
+// ---------- theme picker
+function openSkins() {
+  const grid = el("div", { className: "skins" });
+  const paint = () => grid.replaceChildren(...Skins.THEMES.map((t) => {
+    const b = el("button", { className: "skin-card" },
+      el("div", { className: "skin-sw" }, ...t.swatch.map((c) => Object.assign(el("i"), { style: `background:${c}` }))),
+      el("b", { textContent: t.name }), el("span", { textContent: t.blurb }));
+    b.ariaPressed = String(t.id === Skins.current());
+    b.onclick = async () => { await Skins.apply(t.id); paint(); };
+    return b;
+  }));
+  paint();
+  openModal("Choose a theme", el("div", {}, grid, el("p", { className: "hint", textContent: "The theme is remembered on this device. Open any page with ?skin=board to try one without saving it." })));
+}
+
 // ---------- SQL console (advanced)
 const FORBIDDEN = /\b(attach|copy|install|load|pragma|create|drop|insert|update|delete|alter|export|import|call|set|read_\w+|parquet_scan|glob|http\w*)\b/i;
 function openSql() {
@@ -639,6 +655,9 @@ function wireChrome() {
   $("#b-cancel").onclick = () => $("#builder").close();
   $("#b-save").onclick = saveDraft;
   $("#btn-ai").onclick = openAI;
+  $("#btn-skin").onclick = openSkins;
+  addEventListener("skinchange", () => redraw());
+  Skins.apply(Skins.current(), { remember: false });
   $("#btn-theme").onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";

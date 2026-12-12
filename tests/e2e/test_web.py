@@ -1547,3 +1547,22 @@ def test_ai_prompt_examples_compile_for_every_dataset(page):
       return { n: specs.length, facts: Object.keys(cat.facts).filter(f => !text.includes(`"${f}"`)), yearly: specs.some(s => s.fact === 'airline_yearly') };
     }""")
     assert out["n"] >= 8 and out["yearly"] and not out["facts"]
+
+
+def test_theme_picker_switches_and_remembers(page):
+    """A theme is a stylesheet swap: pick Departure Board, it sticks across a reload, and Classic comes back."""
+    assert page.evaluate("document.documentElement.dataset.skin || 'classic'") == "classic"
+    page.click("#btn-skin")
+    page.click(".skin-card:has-text('Departure Board')")
+    page.wait_for_function("document.documentElement.dataset.skin === 'board'")
+    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+    assert page.evaluate("getComputedStyle(document.querySelector('.topbar')).position") == "fixed"
+    assert not page.is_visible("#btn-theme")  # this theme has no light/dark modes
+    page.keyboard.press("Escape")
+    page.reload()
+    page.wait_for_selector(".card", timeout=90000)
+    assert page.evaluate("document.documentElement.dataset.skin") == "board"
+    page.click("#btn-skin")
+    page.click(".skin-card:has-text('Classic')")
+    page.wait_for_function("document.documentElement.dataset.skin === 'classic'")
+    assert page.evaluate("!document.getElementById('skin-css')") and page.is_visible("#btn-theme")

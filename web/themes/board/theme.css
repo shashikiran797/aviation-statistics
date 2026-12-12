@@ -1,0 +1,141 @@
+/* Departure Board: gate rail on the left, boarding-pass cards, split-flap numbers, amber on black. */
+html:root[data-skin="board"]{
+  color-scheme:dark;
+  --bg:#07080a; --surface:#0e1013; --surface-2:#171a1f; --line:#2b3037; --grid:#1d2127;
+  --text:#f4ecd4; --text-2:#cbc1a4; --text-3:#8f8870; --accent:#ffb000; --accent-ink:#140d00;
+  --series-1:#ffb000; --series-2:#3ee0ff; --series-3:#6bff8a; --series-4:#ff5fa2; --series-5:#ff7a3d; --series-6:#b9a2ff; --series-7:#f4ecd4; --series-8:#ff4d4d;
+  --seq-0:#3a2600; --seq-1:#8a5a00; --seq-2:#e09400; --seq-3:#ffd98a;
+  --good:#6bff8a; --good-ink:#6bff8a; --crit:#ff5a5a; --loss:#c43a30; --gain:#3ee0ff; --shadow:none; --video-bg:#07080a;
+  --font:ui-monospace,"JetBrains Mono","SF Mono","DejaVu Sans Mono",Consolas,monospace;
+  --rail:236px;
+}
+html[data-skin="board"] body{
+  font-family:var(--font);font-size:13px;letter-spacing:.01em;padding-left:var(--rail);padding-bottom:34px;
+  background:
+    radial-gradient(1200px 500px at 70% -10%,rgba(255,176,0,.07),transparent 70%),
+    repeating-linear-gradient(to bottom,transparent 0 35px,rgba(255,255,255,.028) 35px 36px),
+    var(--bg);
+  background-attachment:fixed;
+}
+html[data-skin="board"] button,html[data-skin="board"] select,html[data-skin="board"] input,html[data-skin="board"] textarea{font-family:var(--font)}
+html[data-skin="board"] svg:not(.ico) text,html[data-skin="board"] svg[font-family]{font-family:var(--font)!important}
+html[data-skin="board"] ::selection{background:var(--accent);color:var(--accent-ink)}
+html[data-skin="board"] *{scrollbar-width:thin;scrollbar-color:#3a3f47 transparent}
+
+/* controls */
+html[data-skin="board"] button{border-radius:3px;text-transform:uppercase;font-size:11px;letter-spacing:.09em;padding:7px 11px;background:var(--surface-2);border-color:var(--line)}
+html[data-skin="board"] button:hover{background:#20242b;border-color:var(--accent);color:var(--accent)}
+html[data-skin="board"] button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+html[data-skin="board"] button.primary:hover{background:#ffc43d;color:var(--accent-ink);filter:none}
+html[data-skin="board"] button.ghost{background:transparent;border-color:transparent}
+html[data-skin="board"] select,html[data-skin="board"] input[type=text],html[data-skin="board"] input[type=number],html[data-skin="board"] input[type=search],html[data-skin="board"] textarea{border-radius:3px;background:#0a0b0d;border-color:var(--line)}
+html[data-skin="board"] :is(button,select,input,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* the gate rail (desktop) */
+html[data-skin="board"] .topbar{
+  position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:30;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:14px;
+  padding:16px 14px 14px;background:linear-gradient(180deg,#101216,#0a0b0d);border:0;border-right:1px solid var(--line);overflow-y:auto;
+}
+html[data-skin="board"] .topbar::after{content:"";position:absolute;top:0;right:-1px;bottom:0;width:3px;background:repeating-linear-gradient(to bottom,var(--accent) 0 10px,transparent 10px 20px);opacity:.55;pointer-events:none}
+html[data-skin="board"] .brand{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+html[data-skin="board"] .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:3px;background:var(--accent);color:var(--accent-ink);font-size:20px;transform:rotate(-8deg)}
+html[data-skin="board"] .brand h1{font-size:12px;line-height:1.25;text-transform:uppercase;letter-spacing:.14em;color:var(--accent)}
+/* the data-status sentence becomes a ticker along the bottom */
+html[data-skin="board"] .brand p{position:fixed;left:var(--rail);right:0;bottom:0;height:30px;margin:0;z-index:25;overflow:hidden;white-space:nowrap;line-height:30px;
+  background:#050607;border-top:1px solid var(--line);color:var(--accent);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  animation:board-tick 90s linear infinite}
+html[data-skin="board"] .brand p::before{content:"● LIVE  ";color:var(--good);margin-right:6px}
+@keyframes board-tick{from{text-indent:30vw}to{text-indent:-200vw}}
+html[data-skin="board"] .views{flex-direction:column;gap:2px;background:transparent;padding:0;counter-reset:gate;border-radius:0}
+html[data-skin="board"] .views button{counter-increment:gate;display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;padding:9px 10px;background:transparent;color:var(--text-2);font-size:11.5px}
+html[data-skin="board"] .views button::before{content:"G" counter(gate,decimal-leading-zero);display:inline-grid;place-items:center;min-width:34px;padding:2px 0;border-radius:2px;background:#000;color:var(--accent);font-size:10.5px;letter-spacing:.04em;border:1px solid var(--line)}
+html[data-skin="board"] .views button:hover{background:#15181d;color:var(--text);border-left-color:var(--text-3)}
+html[data-skin="board"] .views button.on{background:var(--accent);color:var(--accent-ink);box-shadow:none;font-weight:700;border-left-color:#fff}
+html[data-skin="board"] .views button.on::before{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
+html[data-skin="board"] .top-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto;padding-top:14px;border-top:1px dashed var(--line)}
+html[data-skin="board"] .top-actions>:is(#dash-select,#btn-new,#btn-ai,#btn-skin){grid-column:1/-1}
+html[data-skin="board"] .top-actions select{width:100%;min-width:0;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
+html[data-skin="board"] .board-clock{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;padding:8px 10px;background:#000;border:1px solid var(--line);border-radius:3px}
+html[data-skin="board"] .board-clock b{font-weight:600;font-size:17px;letter-spacing:.06em;color:var(--accent);font-variant-numeric:tabular-nums;text-align:right}
+html[data-skin="board"] .board-clock .bc-u{color:var(--series-2)}
+html[data-skin="board"] .bc-l{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-3)}
+html[data-skin="board"] .menu{left:calc(var(--rail) + 8px);right:auto;top:auto;bottom:110px;border-radius:3px;background:#0b0c0f;border-color:var(--accent)}
+html[data-skin="board"] .menu button{text-transform:none;letter-spacing:0;font-size:12.5px}
+
+/* filters read as a strip of flight-status chips */
+html[data-skin="board"] .filters{background:transparent;border-bottom:1px dashed var(--line);padding:14px 28px}
+html[data-skin="board"] .filters .f-lbl{color:var(--accent);letter-spacing:.2em;font-size:10.5px}
+html[data-skin="board"] .xf{border-radius:2px;background:#000;border-color:var(--accent);color:var(--accent)}
+html[data-skin="board"] .pop,html[data-skin="board"] .tip{border-radius:3px;background:#0b0c0f;border-color:var(--accent)}
+html[data-skin="board"] main{padding:22px 28px 56px;max-width:1560px;margin:0}
+html[data-skin="board"] .status{color:var(--text-3);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+
+/* boarding-pass cards */
+html[data-skin="board"] .grid{gap:22px}
+html[data-skin="board"] .card{position:relative;border-radius:6px;background:linear-gradient(180deg,#12151a,#0d0f12);border-color:#323840;padding-bottom:14px}
+html[data-skin="board"] .card::after{content:"";position:absolute;right:14px;bottom:5px;width:74px;height:7px;opacity:.35;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--text-2) 0 1px,transparent 1px 3px,var(--text-2) 3px 5px,transparent 5px 6px,var(--text-2) 6px 7px,transparent 7px 10px)}
+html[data-skin="board"] .card-head{position:relative;padding:12px 16px 11px;border-bottom:2px dashed #2f353d}
+html[data-skin="board"] .card-head::before,html[data-skin="board"] .card-head::after{content:"";position:absolute;bottom:-10px;width:18px;height:18px;border-radius:50%;background:var(--bg);border:1px solid #323840;z-index:1}
+html[data-skin="board"] .card-head::before{left:-10px;clip-path:inset(0 0 0 50%)}
+html[data-skin="board"] .card-head::after{right:-10px;clip-path:inset(0 50% 0 0)}
+html[data-skin="board"] .card-head h3{text-transform:uppercase;letter-spacing:.13em;font-size:12px;color:var(--accent)}
+html[data-skin="board"] .card-head h3::before{content:"▸ ";color:var(--text-3)}
+html[data-skin="board"] .card-head p{font-size:11px;letter-spacing:.03em}
+html[data-skin="board"] .card-body{padding:14px 16px 6px}
+html[data-skin="board"] .card-tools button{padding:2px 6px;border-radius:2px}
+html[data-skin="board"] .card-tools .card-menu{border-radius:3px;background:#0b0c0f;border-color:var(--accent)}
+html[data-skin="board"] .legend{padding:0 16px 8px}
+html[data-skin="board"] .legend i{height:8px;width:8px;border-radius:0}
+
+/* split-flap numbers */
+html[data-skin="board"] .kpis{gap:14px}
+html[data-skin="board"] .kpi{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+html[data-skin="board"] .kpi .v{font-family:var(--font);font-weight:700;font-size:28px;letter-spacing:.02em;color:var(--accent);padding:4px 12px;border-radius:4px;border:1px solid #000;
+  background:linear-gradient(to bottom,#1f232a 0 calc(50% - 1px),#000 calc(50% - 1px) calc(50% + 1px),#14171c calc(50% + 1px));
+  box-shadow:inset 0 0 0 1px #2b3037,0 2px 0 #000;text-shadow:0 0 12px rgba(255,176,0,.45);font-variant-numeric:tabular-nums;transform-origin:50% 0}
+html[data-skin="board"] .kpi .l{text-transform:uppercase;letter-spacing:.12em;font-size:10px;color:var(--text-3)}
+@media (prefers-reduced-motion:no-preference){html[data-skin="board"] .kpi .v{animation:board-flap .55s cubic-bezier(.3,.7,.3,1) both}
+  html[data-skin="board"] .kpi:nth-child(2) .v{animation-delay:.08s}html[data-skin="board"] .kpi:nth-child(3) .v{animation-delay:.16s}html[data-skin="board"] .kpi:nth-child(4) .v{animation-delay:.24s}
+  @keyframes board-flap{0%{transform:perspective(300px) rotateX(-88deg);opacity:0}100%{transform:perspective(300px) rotateX(0);opacity:1}}}
+
+/* tables become departure rows */
+html[data-skin="board"] table.t{font-size:12px}
+html[data-skin="board"] table.t th{background:#0e1013;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px;border-bottom:2px solid var(--line)}
+html[data-skin="board"] table.t td{border-bottom:1px dashed #23282f;font-variant-numeric:tabular-nums}
+html[data-skin="board"] table.t tbody tr:hover td{background:#171a1f;color:var(--accent)}
+
+/* dialogs, pages, catalog */
+html[data-skin="board"] dialog{border-radius:6px;background:#0c0e11;border-color:var(--accent);box-shadow:0 0 0 1px #000,0 30px 90px rgba(0,0,0,.7)}
+html[data-skin="board"] dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(3px)}
+html[data-skin="board"] .builder-head,html[data-skin="board"] .builder-foot{background:#0a0b0d}
+html[data-skin="board"] .builder-head h2{text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--accent)}
+html[data-skin="board"] :is(.tile,.story,.rank,.face,.cat-row,.cat-sections,.ai-tier,.chip,.slot,.preview .card-body){border-radius:3px}
+html[data-skin="board"] .tile{background:#0e1013;border-color:#2f353d}
+html[data-skin="board"] :is(.eyebrow,.tag){text-transform:uppercase;letter-spacing:.16em}
+html[data-skin="board"] :is(.page-head h2,.page h2){text-transform:uppercase;letter-spacing:.08em}
+html[data-skin="board"] .cat-sections button.on{background:var(--accent);color:var(--accent-ink)}
+html[data-skin="board"] #view-catalog{max-width:none;margin:0}
+html[data-skin="board"] code,html[data-skin="board"] pre{background:#000;border:1px solid var(--line);color:var(--series-3)}
+html[data-skin="board"] a{color:var(--series-2)}
+
+/* skin picker thumbnails keep their own look */
+html[data-skin="board"] .skin-card{border-radius:3px}
+
+/* narrow screens: the rail folds back into a top strip */
+@media (max-width:900px){
+  html[data-skin="board"] body{padding-left:0}
+  html[data-skin="board"] .topbar{position:sticky;width:auto;bottom:auto;flex-direction:column;gap:8px;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  html[data-skin="board"] .topbar::after,html[data-skin="board"] .board-clock{display:none}
+  html[data-skin="board"] .brand{padding-bottom:6px}
+  html[data-skin="board"] .brand p{left:0}
+  html[data-skin="board"] .views{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:2px}
+  html[data-skin="board"] .views button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:7px 9px}
+  html[data-skin="board"] .views button::before{display:none}
+  html[data-skin="board"] .views button.on{border-bottom-color:#fff}
+  html[data-skin="board"] .top-actions{margin-top:0;padding-top:8px;display:flex;flex-wrap:wrap}
+  html[data-skin="board"] .top-actions>:is(#dash-select,#btn-new,#btn-ai,#btn-skin){grid-column:auto}
+  html[data-skin="board"] .menu{left:12px;bottom:auto;top:150px}
+  html[data-skin="board"] main{padding:14px 12px 56px}
+  html[data-skin="board"] .filters{padding:10px 12px}
+}
