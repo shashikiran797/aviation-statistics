@@ -5,6 +5,8 @@ const ic = (id, title, spec, size = 6) => w(id, title, spec, size, "intl_airline
 const ik = (id, title, spec, size = 6) => w(id, title, spec, size, "intl_country_quarterly");
 const ip = (id, title, spec, size = 6) => w(id, title, spec, size, "intl_citypair_quarterly");
 
+const y = (id, title, spec, size = 6) => w(id, title, spec, size, "airline_yearly");
+
 export const STARTERS = [
   {
     id: "overview", name: "Air traffic overview", starter: true, widgets: [
@@ -36,6 +38,18 @@ export const STARTERS = [
       w("pt-season", "Domestic seasons: month × fiscal year", { dimensions: ["month", "fy"], measures: ["pax", "pax_load_factor", "departures"], filters: [{ dim: "segment", op: "in", values: ["Domestic"] }], viz: "surface3d" }, 12),
       w("pt-airlines", "Every airline side by side", { dimensions: ["period", "airline"], measures: ["pax", "pax_load_factor", "departures"], viz: "multiples" }, 12),
       r("pt-routes", "Busiest routes side by side", { dimensions: ["period", "route"], measures: ["route_pax", "route_freight_t"], top: { dim: "route", measure: "route_pax", n: 24 }, viz: "multiples" }, 12),
+    ],
+  },
+  {
+    id: "business", name: "Fleet, staff & money", starter: true, widgets: [
+      y("bz-profit", "Net profit or loss by airline (₹ crore)", { dimensions: ["fy", "airline"], measures: ["fin_net"], top: { dim: "airline", measure: "fin_revenue", n: 8 }, viz: "heatmap" }, 12),
+      y("bz-aircraft", "Aircraft by airline, 31 March", { dimensions: ["fy", "airline"], measures: ["aircraft"], top: { dim: "airline", measure: "aircraft", n: 8 }, viz: "bar" }),
+      w("bz-types", "Aircraft by type, all airlines", { dimensions: ["fy", "aircraft_type"], measures: ["fleet_aircraft"], top: { dim: "aircraft_type", measure: "fleet_aircraft", n: 8 }, viz: "bar" }, 6, "fleet_yearly"),
+      y("bz-revexp", "Operating revenue and expenses, all airlines (₹ crore)", { dimensions: ["fy"], measures: ["fin_revenue", "fin_expense"], viz: "bar" }, 12),
+      w("bz-costs", "Where the money goes (₹ crore)", { dimensions: ["fy", "finance_item"], measures: ["item_expense"], filters: [{ dim: "finance_side", op: "in", values: ["Expenses"] }], viz: "bar" }, 6, "finance_yearly"),
+      w("bz-staff", "Employees by job", { dimensions: ["fy", "staff_category"], measures: ["employees"], viz: "bar" }, 6, "staff_yearly"),
+      y("bz-unit", "Revenue and cost per seat-km, all airlines (₹)", { dimensions: ["fy"], measures: ["revenue_per_ask", "cost_per_ask"], viz: "line" }, 12),
+      y("bz-table", "Airline by airline, latest year", { dimensions: ["airline"], measures: ["aircraft", "staff", "fin_revenue", "fin_net", "fin_margin", "pax_per_aircraft", "pax_per_employee", "staff_per_aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], sort: { by: "fin_revenue", dir: "desc" }, viz: "table" }, 12),
     ],
   },
   {

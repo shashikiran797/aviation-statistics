@@ -43,6 +43,6 @@ def report(df: pd.DataFrame) -> int:
                   f"{len(c['deviations'])} deviations ({c['unexplained']} unexplained)")
             for d in c["deviations"]:
                 if not d["explained"]:
-                    print(f"  UNEXPLAINED {d['period_key']}: ratio {d['ratio']}")
+                    print(f"  UNEXPLAINED {d.get('label') or d['period_key']}: ratio {d['ratio']}")
                     rc = 1
     return rc

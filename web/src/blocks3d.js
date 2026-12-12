@@ -2,18 +2,22 @@
 // Month x fiscal year can also be drawn as a surface, where seasons show as ridges.
 import { fmt, fmtFull, monthLabel, toDate } from "./format.js";
 import { niceStep, monthsBetween } from "./race.js";
-import { project, innerWidthOf, themeColors, makeCanvas, orbit, trace, facing, mix, str, el, clamp, rampSwatch, FONT } from "./camera3d.js";
+import { project, innerWidthOf, themeColors, makeCanvas, orbit, trace, facing, mix, str, el, clamp, rampSwatch, refit, FONT } from "./camera3d.js";
 
 const HALF = 10, TALL = 8, TOPS = [8, 12, 20, 40];
 
 export const canBlocks = (spec) => (spec.dimensions || []).length === 2 && !!spec.measures?.length;
+
+/** Is this chart drawn as 3D blocks until the reader switches it off? Yes for every two-dimension chart, except tables, other 3D
+ *  shapes, load factors (nearly all around 80%, so the blocks would look alike), and charts whose flat type was picked in the builder (`flat`). `own` is the chart type the spec asks for. */
+export const startsIn3d = (widget, own) => canBlocks(widget.spec) && !widget.flat && !/load_factor$/.test(widget.spec.measures[0]) && !["table", "surface3d", "map3d"].includes(own);
 
 /** A surface joins neighbours, so both directions must be a real sequence and every pair must exist: month x fiscal year. */
 export const canSurface = (spec) => canBlocks(spec) && ["fy", "month"].every((d) => spec.dimensions.includes(d));
 
 /**
  * Chart rows -> { xs, zs, cells, max, hidden }. Time-like dimensions keep their natural order and all their values; other dimensions
- * are ranked by total and cut to the largest `top`. Each axis item is { key, name, i }; a cell without data is left out, not zero.
+ * are ranked by total size (a big loss counts like a big profit) and cut to the largest `top`. Each axis item is { key, name, i }; a cell without data is left out, not zero.
  */
 export function blockGrid(spec, rows, catalog, measure, top = 12) {
   let hidden = 0;
@@ -21,7 +25,7 @@ export function blockGrid(spec, rows, catalog, measure, top = 12) {
     const dim = catalog.dimensions[d], time = dim.kind === "time";
     const key = (r) => (time ? +toDate(r[d]) : String(r[d]));
     const total = new Map();
-    for (const r of rows) if (r[measure] !== null && r[measure] !== undefined) total.set(key(r), (total.get(key(r)) || 0) + r[measure]);
+    for (const r of rows) if (r[measure] !== null && r[measure] !== undefined) total.set(key(r), (total.get(key(r)) || 0) + Math.abs(r[measure]));
     let keys = [...total.keys()];
     if (time) { keys.sort((a, b) => a - b); if (keys.length) keys = monthsBetween(keys[0], keys.at(-1)); }   // a missing month stays a gap
     else if (dim.ordered) keys.sort((a, b) => dim.values.indexOf(a) - dim.values.indexOf(b));
@@ -39,7 +43,7 @@ export function blockGrid(spec, rows, catalog, measure, top = 12) {
     const x = X.at.get(X.key(r)), z = Z.at.get(Z.key(r)), value = r[measure];
     if (x && z && value !== null && value !== undefined) cells.push({ x, z, value });
   }
-  return { xs: X.items, zs: Z.items, cells, max: Math.max(0, ...cells.map((c) => c.value)), hidden };
+  return { xs: X.items, zs: Z.items, cells, max: Math.max(0, ...cells.map((c) => Math.abs(c.value))), losses: cells.some((c) => c.value < 0), hidden };
 }
 
 const inside = (px, py, pts) => {
@@ -54,11 +58,12 @@ const inside = (px, py, pts) => {
 const far = (items, pos, cam) => [...items].sort((a, b) => Math.abs(pos(b.i) - cam) - Math.abs(pos(a.i) - cam));
 const states = new WeakMap();                                        // spec -> camera and choices, so a filter change keeps the view
 
-export function renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideTip }) {
-  const W = innerWidthOf(host), H = Math.round(W < 600 ? W : clamp(W * 0.5, 380, 640));
+export function renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideTip, room }) {
+  const W = innerWidthOf(host), H = room ? Math.max(260, room - 130) : Math.round(W < 600 ? W * 0.72 : clamp(W * 0.5, 380, 640));   // room: full screen, less the controls and notes
   const home = () => ({ yaw: 0.6, pitch: 0.55, dist: Math.max(64, (94 * H) / W), tx: 0, tz: 0 });
   if (!states.has(spec)) states.set(spec, { view: home(), top: 12, measure: spec.measures[0], shape: spec.viz === "surface3d" ? "surface" : "blocks" });
   const S = states.get(spec);
+  refit(S, home);
   if (!spec.measures.includes(S.measure)) S.measure = spec.measures[0];
   const [d0] = spec.dimensions;
   const ranked = spec.dimensions.filter((d) => !catalog.dimensions[d].ordered && catalog.dimensions[d].kind !== "time");
@@ -81,6 +86,10 @@ export function renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideT
   let grid, cellAt, hot = null, queued = false, drawn = [];
   const posX = (i) => -HALF + ((i + 0.5) * 2 * HALF) / grid.xs.length;
   const posZ = (i) => HALF - ((i + 0.5) * 2 * HALF) / grid.zs.length;       // first item at the back, like reading a table downwards
+  const shade = (value) => {                                                  // losses rise like gains, in red: below the floor they would be hidden
+    const t = grid.max ? Math.abs(value) / grid.max : 0;
+    return value < 0 ? mix(C.floorRgb, C.loss, 0.45 + 0.55 * t) : C.shade(t);
+  };
   const M = () => catalog.measures[S.measure];
   const suffix = () => (M().unit === "%" ? "%" : "");
 
@@ -90,8 +99,8 @@ export function renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideT
     hot = null;
     const [a, b] = spec.dimensions.map((d) => catalog.dimensions[d].label);
     info.textContent = !grid.cells.length ? `No ${M().label.toLowerCase()} published for these filters.`
-      : `Floor: ${a} × ${b}. Height: ${M().label}. ${S.shape === "surface" ? "Holes" : "Empty squares"} have no data.${grid.hidden ? " Only the largest are shown." : ""} Drag to rotate, shift-drag to move, Ctrl + scroll to zoom.`;
-    legend.replaceChildren(...(grid.cells.length ? [el("span", {}, document.createTextNode(M().label), rampSwatch(C.shade), document.createTextNode(`up to ${fmt(grid.max, M().format)}`))] : []));
+      : `Floor: ${a} × ${b}. Height: ${M().label}${grid.losses ? " (red = below zero, so a tall red block is a big loss)" : ""}. ${S.shape === "surface" ? "Holes" : "Empty squares"} have no data.${grid.hidden ? " Only the largest are shown." : ""} Drag to rotate, shift-drag to move, Ctrl + scroll to zoom.`;
+    legend.replaceChildren(...(grid.cells.length ? [el("span", {}, document.createTextNode(M().label), rampSwatch(C.shade), document.createTextNode(`up to ${fmt(grid.max, M().format)}`)), ...(grid.losses ? [el("span", {}, rampSwatch((t) => shade(-t * grid.max)), document.createTextNode("below zero"))] : [])] : []));
     const best = [...grid.cells].sort((p, q) => q.value - p.value).slice(0, 5).map((c) => `${c.x.name}, ${c.z.name} ${fmt(c.value, M().format)}`);
     canvas.setAttribute("aria-label", `3D ${S.shape}. ${M().label} by ${a} and ${b}. Largest: ${best.join("; ")}. Use the table view for all values.`);
     draw();
@@ -153,10 +162,10 @@ export function renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideT
     for (const x of far(grid.xs, posX, camX)) for (const z of zs) {
       const c = cellAt.get(`${x.i},${z.i}`);
       if (!c) continue;
-      const cx = posX(x.i), cz = posZ(z.i), h = Math.max(0.03, c.value * scale);
+      const cx = posX(x.i), cz = posZ(z.i), h = Math.max(0.03, Math.abs(c.value) * scale);
       const corner = [[-rx, -rz], [rx, -rz], [rx, rz], [-rx, rz]];
       const low = corner.map(([a, b]) => P(cx + a, 0, cz + b)), top = corner.map(([a, b]) => P(cx + a, h, cz + b));
-      const base = c === hot ? C.accent : C.shade(grid.max ? c.value / grid.max : 0);
+      const base = c === hot ? C.accent : shade(c.value);
       const faces = [];
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4, quad = [low[i], low[j], top[j], top[i]];
@@ -222,6 +231,7 @@ export function renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideT
   shapeSel.onchange = () => { S.shape = shapeSel.value; load(); };
   topSel.onchange = () => { S.top = Number(topSel.value); load(); };
   host.append(el("div", { className: "frow" }, measureSel, shapeSel, topSel, ...controls), canvas, legend, info);
+  canvas.paint = paint;
   canvas.inspect = () => ({ cells: grid.cells, xs: grid.xs, zs: grid.zs, view: S.view });   // test hook
   load();
 }

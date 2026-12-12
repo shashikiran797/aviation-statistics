@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 import pytest
@@ -91,24 +92,40 @@ def kpi(pg, label):
     return t.split(" ")[0].replace(",", "")
 
 
+def flat(pg, *widgets):
+    """Charts with two dimensions open in 3D; switch these to their flat chart."""
+    for w in widgets:
+        b = pg.locator(f"#w-{w} button[title='Toggle 3D blocks']")
+        expect(b).to_have_attribute("aria-pressed", "true")
+        b.click()
+        expect(pg.locator(f"#w-{w} canvas.blocks3d")).to_have_count(0)
+
+
+def menu(pg, wid, item):
+    """Pick something from a widget's "more" menu."""
+    pg.locator(f"#w-{wid} button[title='More']").click()
+    pg.locator(f"#w-{wid} .card-menu button", has_text=item).click()
+
+
 def shot(pg, name, **kw):
     pg.screenshot(path=str(SHOTS / f"{name}.png"), **kw)
 
 
 def test_boot_renders_all_starter_widgets_and_kpis_match_pandas(page, interim, nfy):
     assert page.locator(".card").count() == 5
-    assert page.locator(".card svg").count() >= 3
+    assert page.locator(".card canvas.blocks3d").count() == 2 and page.locator("#w-plf-fy .card-body svg").count() == 1   # 3D is the default
     assert not page.locator(".card .error").count()
     assert num(kpi(page, "Passengers carried")) == pytest.approx(interim.pax.sum(), rel=0.001)
     assert num(kpi(page, "Departures")) == pytest.approx(interim.departures.sum(), rel=0.001)
     plf = 100 * interim.pax_km_million.sum() / interim.ask_million.sum()
     assert num(kpi(page, "Passenger load factor")) == pytest.approx(plf, abs=0.06)
+    shot(page, "01-overview")
+    flat(page, "pax-fy")
     # 13 fiscal-year labels must not collide: rotated ticks, each label has its own non-overlapping box
     boxes = page.locator("#w-pax-fy svg [aria-label='x-axis tick label'] text").evaluate_all("els => els.map(e => e.getBoundingClientRect()).map(r => [r.left, r.right, r.top, r.bottom])")
     assert len(boxes) == nfy
     rotated = page.locator("#w-pax-fy svg [aria-label='x-axis tick label'] text").first.get_attribute("transform")
     assert rotated and "rotate" in rotated
-    shot(page, "01-overview")
 
 
 def test_wasm_matches_native_duckdb_on_every_vector(page):
@@ -167,7 +184,8 @@ def test_aggregates_are_excluded_by_default_and_selectable(page):
 
 
 def test_line_tooltip_lists_all_series_and_bar_click_crossfilters(page):
-    line = page.locator("#w-pax-month svg").first
+    flat(page, "pax-month")
+    line = page.locator("#w-pax-month .card-body svg").first
     box = line.bounding_box()
     page.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)   # ~2017: both segments flying (scheduled int'l was suspended Mar 2020 - Mar 2022)
     tip = page.locator("#tip")
@@ -189,10 +207,10 @@ def test_widget_table_toggle_and_csv_download(page, interim, nfy):
     n = interim.groupby(["fy", "segment"]).ngroups
     assert page.locator("#w-pax-fy table.t tbody tr").count() == n
     with page.expect_download() as dl:
-        page.locator("#w-pax-fy button[title='Download CSV']").click()
+        menu(page, "pax-fy", "Download CSV")
     csv = Path(dl.value.path()).read_text().splitlines()
     assert csv[0] == "fy,segment,pax" and len(csv) == n + 1
-    page.locator("#w-pax-fy button[title='View SQL']").click()
+    menu(page, "pax-fy", "View SQL")
     sql = page.locator("#modal pre").first.text_content()
     assert sql.startswith("SELECT dim_period.fy") and "airline_type IN ('Airline')" in sql
     shot(page, "05-view-sql")
@@ -205,7 +223,7 @@ def test_builder_click_to_add_preview_save_forks_starter_and_persists(page):
     page.locator("#s-measures .chip", has_text="Passengers carried").locator(".x").click()
     page.locator("#b-dims .chip", has_text="Fiscal year").click()
     page.locator("#b-dims .chip", has_text="Segment").click()
-    page.wait_for_selector("#b-preview svg")
+    page.wait_for_selector("#b-preview svg, #b-preview canvas")
     assert "dim_period.fy" in page.text_content("#b-sql") and "dim_segment.segment" in page.text_content("#b-sql")
     page.fill("#b-title", "My load factor")
     # add a filter on airline
@@ -234,7 +252,7 @@ def test_builder_drag_and_drop(page):
     assert page.locator("#s-dimensions .chip", has_text="Airline").count() == 1
     page.fill("#b-topn", "3")
     page.wait_for_function("document.querySelector('#b-sql').textContent.includes('LIMIT 3')")
-    page.wait_for_selector("#b-preview svg")
+    page.wait_for_selector("#b-preview svg, #b-preview canvas")
 
 
 def test_invalid_builder_state_shows_error_not_crash(page):
@@ -336,7 +354,7 @@ def test_chrome_prompt_api_path_with_stubbed_model(browser):
     expect(page.locator("#ai-chrome-enable")).to_have_text("Enabled ✓")
     page.fill("#ai-q", "passengers by fiscal year"); page.click("#ai-ask")
     page.wait_for_selector("#builder[open]")
-    page.wait_for_selector("#b-preview svg")
+    page.wait_for_selector("#b-preview svg, #b-preview canvas")
     log = page.evaluate("LanguageModel._log")
     prompt = next(x for x in log if "prompt" in x)
     assert prompt["prompt"] == "passengers by fiscal year"
@@ -353,7 +371,7 @@ def test_ai_pipeline_with_mock_model_valid_repair_and_failure(page):
     page.evaluate("s => { window.__DGCA_AI_MOCK = async () => '```json\\n' + JSON.stringify(s) + '\\n```'; }", spec)
     page.click("#btn-ai"); page.fill("#ai-q", "Top 5 airlines in 2018-19 by month"); page.click("#ai-ask")
     page.wait_for_selector("#builder[open]")
-    page.wait_for_selector("#b-preview svg")
+    page.wait_for_selector("#b-preview svg, #b-preview canvas")
     assert "LIMIT 5" in page.text_content("#b-sql") and "2018-19" in page.text_content("#b-sql")
     shot(page, "10-ai-generated-spec")
     page.click("#b-cancel")
@@ -386,6 +404,7 @@ def test_dark_theme_and_other_dashboards(page):
     page.wait_for_function("document.documentElement.dataset.theme")
     page.select_option("#dash-select", label="★ Airline comparison")
     page.wait_for_function("document.querySelectorAll('.card').length === 4 && !document.querySelector('.card-body.loading')")
+    flat(page, "heat")
     assert page.locator("#w-heat g[aria-label='cell'] > *").count() >= 40
     shot(page, "11-airline-comparison-dark", full_page=True)
     page.select_option("#dash-select", label="★ Load factor trends")
@@ -435,7 +454,7 @@ def test_catalog_search_filters_and_links(page):
     page.wait_for_function("document.querySelector('#cat-results .cat-row')")
     assert _summary_count(page) == total
     page.click("#v-dash")
-    page.wait_for_function("document.querySelectorAll('.card svg').length >= 3")
+    page.wait_for_function("document.querySelectorAll('.card-body svg, .card-body canvas').length >= 3")
 
 
 def test_catalog_section_filter_and_paging(page):
@@ -482,6 +501,7 @@ def test_missing_months_break_the_line_instead_of_interpolating(page):
     page.select_option("#dash-select", label="★ Load factor trends")
     page.wait_for_function("document.querySelectorAll('.card').length === 4 && !document.querySelector('.card-body.loading')")
     # international scheduled flights were suspended Mar 2020 - Mar 2022: that series must have a break (>= 2 subpaths)
+    assert not page.locator("canvas.blocks3d").count()                       # load factors stay flat: in 3D all blocks look alike
     paths = page.locator("#w-plf-seg svg [aria-label='line'] path").evaluate_all("els => els.map(e => (e.getAttribute('d') || '').split('M').length - 1)")
     assert max(paths) >= 1 and sorted(paths)[0] >= 1
     assert any(p >= 2 for p in paths), paths
@@ -571,6 +591,7 @@ def test_route_bar_click_crossfilters_and_heatmap_renders(page):
     page.wait_for_function("document.querySelector('#f-route b').textContent.includes('–')")
     page.click("text=Clear all")
     page.wait_for_function("!document.querySelector('.card-body.loading')")
+    flat(page, "rt-heat")
     assert page.locator("#w-rt-heat g[aria-label='cell'] > *").count() >= 100
 
 
@@ -586,7 +607,7 @@ def test_builder_with_route_fact_uses_role_playing_joins(page, routes):
     sql = page.text_content("#b-sql")
     assert "JOIN dim_place AS dim_origin" in sql and "JOIN dim_place AS dim_destination" in sql
     assert "airline_type" not in sql                                       # no airline default filter on a route fact
-    page.wait_for_selector("#b-preview svg, #b-preview table")
+    page.wait_for_selector("#b-preview svg, #b-preview canvas, #b-preview table")
     got = page.evaluate("async (s) => (await window.__dgca.query(s)).rows.length", sql)
     assert got > 0
     exp = routes.groupby("origin").pax.sum().nlargest(5).index
@@ -618,12 +639,19 @@ def test_ai_route_spec_for_an_airline_dimension_is_repaired(page):
     assert "unknown dimension airline for route_monthly" in last and "valid dimensions: origin" in last   # the compiler's fact-specific error reaches the model
 
 
+def published_check(name):
+    cat = json.loads(next((ROOT / "web/data").glob("*/catalog.json")).read_text())
+    return next(c for c in cat["checks"] if c["name"] == name)
+
+
 def test_sources_modal_documents_data_quality_and_known_gaps(page):
     page.click("#btn-menu")
     page.click("#menu >> text=Data sources")
     page.wait_for_selector("#dq")
     txt = page.inner_text("#dq")
-    assert "125 of 134 months agree" in txt and "0 unexplained" in txt
+    c = published_check("route_vs_airline")
+    assert c["months_compared"] - c["within_tolerance"] == 9               # the known, explained months; a new one needs a look
+    assert f"{c['within_tolerance']} of {c['months_compared']} months agree" in txt and "0 unexplained" in txt
     assert "Jet Airways" in txt and "2015" in txt
     assert "May 2021" in txt and "May 2024" in txt
     shot(page, "21-data-quality")
@@ -678,6 +706,7 @@ def test_international_dashboard_renders_and_kpis_match_pandas(page, intl):
     top = intl["pairs"].groupby("route").pax.sum().sort_values(ascending=False).head(15)
     labels = page.locator("#w-in-routes svg [aria-label='y-axis tick label'] text").evaluate_all("els => els.map(e => e.textContent)")
     assert labels == list(top.index)
+    flat(page, "in-heat")
     assert page.locator("#w-in-heat g[aria-label='cell'] > *").count() >= 100
     assert "individual airlines" not in page.inner_text("#w-in-carriers")
     shot(page, "24-international-dashboard")
@@ -741,7 +770,7 @@ def test_builder_international_routes_use_domain_and_direction(page):
     page.wait_for_function("document.querySelector('#b-sql').textContent.includes('dim_direction')")
     sql = page.text_content("#b-sql")
     assert "JOIN dim_place AS dim_origin" in sql and "dim_origin.domain" in sql and "JOIN dim_direction" in sql
-    page.wait_for_selector("#b-preview svg, #b-preview table")
+    page.wait_for_selector("#b-preview svg, #b-preview canvas, #b-preview table")
     rows = page.evaluate("async (s) => (await window.__dgca.query(s)).rows.map(r => [r.origin_domain, r.direction])", sql)
     assert ["Foreign", "To India"] in rows and ["India", "From India"] in rows and ["Foreign", "Outside India"] in rows
     shot(page, "26-builder-international")
@@ -765,7 +794,8 @@ def test_data_quality_lists_international_checks_and_issues(page):
     page.click("#menu >> text=Data sources")
     page.wait_for_selector("#dq")
     txt = page.inner_text("#dq")
-    assert "91 of 91 table pairs agree" in txt and "0 unexplained" in txt
+    c = published_check("intl_internal")
+    assert c["within_tolerance"] == c["months_compared"] and f"{c['months_compared']} of {c['months_compared']} table pairs agree" in txt and "0 unexplained" in txt
     assert "flights entirely outside India" in txt or "outside India" in txt
     assert "Q1 2026 city-pair" in txt and "Vancouver-Toronto" in txt and "footnote asterisks" in txt
     assert "Air India Express" in txt and "May 2024" in txt
@@ -819,7 +849,7 @@ def test_app_runs_with_every_third_party_host_blocked(browser):
     pg.goto(URL)
     pg.wait_for_selector("body[data-ready='1']", timeout=60000)
     assert pg.evaluate("window.__dgca.libs") == {"duckdb": "vendor", "plot": "vendor"}
-    assert pg.locator(".card svg").count() >= 3 and not pg.locator(".card .error").count()
+    assert pg.locator(".card-body svg, .card-body canvas").count() >= 3 and not pg.locator(".card .error").count()
     for name in ("★ International traffic", "★ Routes & airports"):
         pg.select_option("#dash-select", label=name)
         pg.wait_for_function("!document.querySelector('.card-body.loading')")
@@ -835,7 +865,7 @@ def test_missing_vendor_files_fall_back_to_the_cdn(browser):
     pg = ctx.new_page()
     boot(pg)
     assert pg.evaluate("window.__dgca.libs") == {"duckdb": "cdn", "plot": "cdn"}
-    assert pg.locator(".card svg").count() >= 3
+    assert pg.locator(".card-body svg, .card-body canvas").count() >= 3
     ctx.close()
 
 
@@ -1031,7 +1061,7 @@ def blocks(pg, sel="canvas.blocks3d"):
     return pg.evaluate("s => { const { cells, xs, zs, view } = document.querySelector(s).inspect(); return { cells: cells.map(c => ({ x: c.x.name, z: c.z.name, value: c.value, top: c.top })), xs: xs.map(a => a.name), zs: zs.map(a => a.name), view: { ...view } }; }", sel)
 
 
-def test_every_two_dimension_chart_can_switch_to_3d_blocks(page):
+def test_every_two_dimension_chart_opens_in_3d_and_can_switch_to_flat(page):
     seen = 0
     for dash in ("overview", "airlines", "load", "patterns", "routes", "routes3d", "international"):
         page.select_option("#dash-select", dash)
@@ -1039,7 +1069,11 @@ def test_every_two_dimension_chart_can_switch_to_3d_blocks(page):
         want = page.evaluate("() => { const s = window.__dgca.state; return s.dashboards.find(d => d.id === s.current).widgets.filter(w => (w.spec.dimensions || []).length === 2 && !['bar3d', 'surface3d', 'map3d'].includes(w.spec.viz)).map(w => w.id); }")
         assert page.locator("button[title='Toggle 3D blocks']").count() == len(want), dash
         for wid in want:
-            page.locator(f"#w-{wid} button[title='Toggle 3D blocks']").click()
+            button = page.locator(f"#w-{wid} button[title='Toggle 3D blocks']")
+            if wid.endswith("tbl") or wid.startswith("plf-"):                                          # tables and load factors stay flat until asked
+                expect(button).to_have_attribute("aria-pressed", "false")
+                button.click()
+            expect(button).to_have_attribute("aria-pressed", "true")
             page.wait_for_function("s => document.querySelector(s)?.inspect().cells[0]?.top", arg=f"#w-{wid} canvas.blocks3d")
             b = blocks(page, f"#w-{wid} canvas.blocks3d")
             assert len(b["xs"]) > 1 and len(b["zs"]) > 1
@@ -1088,18 +1122,135 @@ def test_3d_blocks_in_the_builder_and_block_click_filters(page):
     page.select_option("#b-viz", "bar3d")
     expect(page.locator("#b-preview canvas.blocks3d")).to_be_visible()
     page.click("#b-save")
-    page.wait_for_function("document.querySelector('#grid canvas.blocks3d')?.inspect().cells[0]?.top")
-    page.locator("#grid canvas.blocks3d").scroll_into_view_if_needed()
-    box = page.locator("#grid canvas.blocks3d").bounding_box()
-    top = max(blocks(page, "#grid canvas.blocks3d")["cells"], key=lambda c: c["value"])
+    page.wait_for_function("document.querySelector('#grid .card:last-child canvas.blocks3d')?.inspect().cells[0]?.top")
+    page.locator("#grid .card:last-child canvas.blocks3d").scroll_into_view_if_needed()
+    box = page.locator("#grid .card:last-child canvas.blocks3d").bounding_box()
+    top = max(blocks(page, "#grid .card:last-child canvas.blocks3d")["cells"], key=lambda c: c["value"])
     page.mouse.click(box["x"] + top["top"][0], box["y"] + top["top"][1])
     expect(page.locator("#f-airline")).to_contain_text(top["x"])
+
+
+def test_losses_stand_up_in_red_and_are_explained(page):
+    page.select_option("#dash-select", "business")
+    page.wait_for_function("document.querySelector('#w-bz-profit canvas.blocks3d')?.inspect().cells[0]?.top")
+    b = blocks(page, "#w-bz-profit canvas.blocks3d")
+    worst = min(b["cells"], key=lambda c: c["value"])
+    assert worst["value"] < -5000 and "red = below zero" in page.inner_text("#w-bz-profit .b3-info")
+    r, g, bl = page.eval_on_selector("#w-bz-profit canvas.blocks3d", "(c, [x, y]) => { const k = c.width / c.clientWidth; return [...c.getContext('2d').getImageData(x * k, y * k, 1, 1).data].slice(0, 3); }", worst["top"])
+    assert r > g + 60 and r > bl + 60
+    page.locator("#w-bz-profit canvas.blocks3d").scroll_into_view_if_needed()
+    box = page.locator("#w-bz-profit canvas.blocks3d").bounding_box()
+    page.mouse.move(box["x"] + worst["top"][0], box["y"] + worst["top"][1])
+    expect(page.locator("#tip b")).to_contain_text(f"{abs(worst['value']):,.0f}"[:3])
+    assert page.locator("#tip b").inner_text()[0] in "-−"
+
+
+def test_flat_type_picked_in_the_builder_is_kept(page):
+    menu(page, "pax-fy", "Edit widget")
+    expect(page.locator("#b-viz")).to_have_value("bar3d")                    # the builder says what the dashboard shows
+    expect(page.locator("#b-preview canvas.blocks3d")).to_be_visible()
+    page.select_option("#b-viz", "bar")
+    expect(page.locator("#b-preview svg").first).to_be_visible()
+    page.click("#b-save")
+    expect(page.locator("#w-pax-fy .card-body svg").first).to_be_visible()
+    page.reload()
+    page.wait_for_selector("body[data-ready='1']", timeout=90000)
+    page.select_option("#dash-select", label="Air traffic overview (my copy)")
+    expect(page.locator("#w-pax-month canvas.blocks3d")).to_be_visible()
+    expect(page.locator("#w-pax-fy canvas.blocks3d")).to_have_count(0)
+    expect(page.locator("#w-pax-fy button[title='Toggle 3D blocks']")).to_have_attribute("aria-pressed", "false")
+
+
+# ================================================================ full screen, pictures and the widget menu
+def test_full_screen_fills_the_window_and_returns(page):
+    card, canvas = page.locator("#w-pax-month"), page.locator("#w-pax-month canvas.blocks3d")
+    card.scroll_into_view_if_needed()
+    small, y = canvas.bounding_box(), page.evaluate("scrollY")
+    card.locator("button[title='Full screen']").click()
+    assert card.bounding_box() == {"x": 0, "y": 0, "width": 1440, "height": 1000}
+    big = canvas.bounding_box()
+    assert big["width"] > 1.8 * small["width"] and big["height"] > 1.8 * small["height"] and big["y"] + big["height"] < 1000
+    assert page.locator("#w-pax-fy").evaluate("c => c.inert") and page.locator(".topbar").evaluate("c => c.inert")
+    card.locator("button[title='Toggle 3D blocks']").click()                 # still a working widget
+    assert card.locator(".card-body svg").first.bounding_box()["height"] > 600
+    card.locator("button[title='More']").click()
+    page.keyboard.press("Escape")                                            # first the menu, then full screen
+    expect(card.locator(".card-menu")).to_be_hidden()
+    assert "full" in card.get_attribute("class")
+    page.keyboard.press("Escape")
+    assert "full" not in card.get_attribute("class") and page.evaluate("scrollY") == y
+    assert not page.locator("#w-pax-fy").evaluate("c => c.inert")
+
+
+def test_full_screen_survives_a_filter_and_works_for_every_widget(page):
+    for dash in ("overview", "business", "routes3d"):
+        page.select_option("#dash-select", dash)
+        page.wait_for_function("!document.querySelector('.card-body.loading')")
+        for wid in page.locator(".card").evaluate_all("c => c.map(x => x.id)"):
+            page.locator(f"#{wid} button[title='Full screen']").click()
+            assert page.evaluate("i => { const c = document.getElementById(i); return c.scrollWidth <= c.clientWidth + 1; }", wid) or wid == "w-bz-table", wid
+            page.keyboard.press("Escape")
+            expect(page.locator(".card.full")).to_have_count(0)
+    page.select_option("#dash-select", "overview")
+    page.wait_for_function("!document.querySelector('.card-body.loading')")
+    page.locator("#w-top-airlines button[title='Full screen']").click()
+    page.locator("#w-top-airlines g[aria-label='bar'] > *").first.click()
+    page.wait_for_function("document.querySelector('#f-airline b').textContent.includes('IndiGo') && !document.querySelector('.card-body.loading')")
+    expect(page.locator("#w-top-airlines.full")).to_be_visible()
+
+
+@pytest.mark.parametrize("dash,wid,ink", [("overview", "pax-fy", "blocks"), ("overview", "top-airlines", "bars"), ("overview", "plf-fy", "lines"), ("routes3d", "r3-map", "map"), ("patterns", "pt-airlines", "blocks")])
+def test_download_image_has_the_chart_title_and_source(page, dash, wid, ink):
+    from PIL import Image
+    page.select_option("#dash-select", dash)
+    page.wait_for_function("!document.querySelector('.card-body.loading')")
+    page.wait_for_timeout(200)
+    before = page.evaluate("i => { const c = document.querySelector(`#w-${i} canvas`); return c && [c.width, c.height]; }", wid)
+    with page.expect_download() as dl:
+        menu(page, wid, "Download image")
+    title = page.locator(f"#w-{wid} h3").inner_text()
+    assert dl.value.suggested_filename == re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") + ".png"
+    img = Image.open(dl.value.path()).convert("RGB")
+    box = page.locator(f"#w-{wid} .card-body").bounding_box()
+    assert img.width >= 2 * (box["width"] - 30) and img.height > 600
+    background = img.getpixel((2, 2))
+    far = lambda p: sum(abs(a - b) for a, b in zip(p, background)) > 150
+    part = lambda a, b: sum(far(p) for p in img.crop((0, int(img.height * a), img.width, int(img.height * b))).getdata())
+    assert part(0, 0.12) > 300 and part(0.2, 0.85) > 5000, ink                # title; chart
+    assert sum(far(p) for p in img.crop((0, img.height - 70, img.width // 2, img.height)).getdata()) > 100   # source line
+    assert page.evaluate("i => { const c = document.querySelector(`#w-${i} canvas`); return c && [c.width, c.height]; }", wid) == before
+    img.save(SHOTS / f"50-image-{wid}.png") if wid in ("pax-fy",) else None
+
+
+def test_tables_and_headline_numbers_offer_csv_but_no_image(page):
+    for wid, has in (("kpi", False), ("pax-fy", True)):
+        page.locator(f"#w-{wid} button[title='More']").click()
+        assert page.locator(f"#w-{wid} .card-menu button", has_text="Download image").is_visible() is has
+        assert page.locator(f"#w-{wid} .card-menu button", has_text="Download CSV").is_visible()
+    assert page.locator(".card-menu:visible").count() == 1                   # opening one closes the other
+    page.mouse.click(5, 500)
+    assert page.locator(".card-menu:visible").count() == 0
+
+
+def test_widget_menu_fits_a_phone(browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 800}, has_touch=True)
+    pg = ctx.new_page()
+    boot(pg)
+    for wid in ("kpi", "pax-month"):
+        pg.locator(f"#w-{wid} button[title='More']").click()
+        b = pg.locator(f"#w-{wid} .card-menu").bounding_box()
+        assert b["x"] >= 0 and b["x"] + b["width"] <= 390
+        pg.keyboard.press("Escape")
+    ctx.close()
 
 
 # ================================================================ 3D surface and small multiples
 def goto_patterns(pg):
     pg.select_option("#dash-select", "patterns")
-    pg.wait_for_function("document.querySelector('canvas.blocks3d')?.inspect().cells[0]?.top && document.querySelectorAll('#w-pt-airlines .panel').length")
+    pg.wait_for_function("document.querySelector('canvas.blocks3d')?.inspect().cells[0]?.top")
+    if pg.locator("#w-pt-airlines canvas.blocks3d").count():
+        flat(pg, "pt-airlines", "pt-routes")
+    pg.wait_for_function("document.querySelectorAll('#w-pt-airlines .panel').length")
     pg.wait_for_function("!document.querySelector('.card-body.loading')")
 
 
@@ -1162,3 +1313,237 @@ def test_surface_and_multiples_fit_a_phone(browser):
     goto_patterns(pg)
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     ctx.close()
+
+
+# ---- pages outside the dashboards: look up, what's new, stories, compare, quiz ----
+
+def show(pg, *parts):
+    pg.evaluate("h => { location.hash = h; }", "#/" + "/".join(quote(str(p)) for p in parts))
+    pg.wait_for_selector(f"#view-page .page-{parts[0]}")
+    pg.wait_for_function("h => location.hash === h && !document.querySelector('#view-page > .status')", arg="#/" + "/".join(quote(str(p)) for p in parts))
+
+
+def tile(pg, label):
+    return pg.locator(".tile", has_text=label).first.locator(".v").inner_text()
+
+
+def months_back(k, n=12):
+    return {int((pd.Period(str(k), "M") - i).strftime("%Y%m")) for i in range(n)}
+
+
+def close(text, want):
+    """A shortened number ('10.9M') agrees with the exact one to the digits shown."""
+    assert num(text.lstrip("▲▼ +−-")) == pytest.approx(abs(want), rel=0.02), (text, want)
+
+
+def test_city_page_matches_pandas_and_search_finds_it(page, city_pairs):
+    f = city_pairs[city_pairs.o != city_pairs.d]
+    last = int(f.period_key.max())
+    f = f.assign(near=f.period_key.isin(months_back(last)))
+    year = f[f.near]
+    total = pd.concat([year.groupby("o").pax.sum(), year.groupby("d").pax.sum()]).groupby(level=0).sum().sort_values(ascending=False)
+    page.click("#v-look")
+    page.wait_for_selector(".page-look .rank")
+    expect(page.locator("#filters")).to_be_hidden()
+    assert page.locator(".rank").first.locator("a").all_inner_texts() == list(total.index[:10])
+    page.fill(".page-search input", "pun")
+    page.locator(".suggest button", has_text="Pune").first.click()
+    expect(page.locator(".page-head h2")).to_have_text("Pune")
+    assert page.evaluate("location.hash") == "#/look/city/Pune"
+    close(tile(page, "Passengers, last 12 months"), total["Pune"])
+    assert tile(page, "Rank among cities") == f"#{list(total.index).index('Pune') + 1} of {(total > 0).sum()}"
+    mine = year[(year.o == "Pune") | (year.d == "Pune")]
+    top = mine.pax.groupby(mine.o.where(mine.o != "Pune", mine.d)).sum().sort_values(ascending=False)
+    assert page.locator(".rank").first.locator("a").all_inner_texts() == list(top.index[:12])
+    shot(page, "43-city-page", full_page=True)
+    page.locator(".rank a", has_text="Delhi").first.click()
+    expect(page.locator(".page-head h2")).to_have_text("Delhi – Pune")
+    close(tile(page, "Passengers, last 12 months"), top["Delhi"])
+    page.go_back()
+    expect(page.locator(".page-head h2")).to_have_text("Pune")
+    page.click("#v-dash")
+    page.wait_for_selector("#grid .card")
+    assert page.evaluate("location.hash") == "" and page.is_visible("#filters")
+
+
+def test_a_page_link_opens_directly_and_unknown_names_are_explained(browser):
+    pg = browser.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    boot(pg, URL + "#/look/airline/IndiGo")
+    expect(pg.locator(".page-head h2")).to_have_text("IndiGo")
+    assert tile(pg, "Aircraft") == "437" and "IndiGo" in pg.title()
+    pg.evaluate("location.hash = '#/look/city/Atlantis'")
+    expect(pg.locator("#view-page")).to_contain_text("Atlantis")
+    assert pg.locator(".page-search input").is_visible() and not errors
+    pg.close()
+
+
+def test_whats_new_matches_pandas(page, interim, city_pairs):
+    page.click("#v-new")
+    page.wait_for_selector(".page-new .headline")
+    k = int(city_pairs.period_key.max())
+    prev = k - 100
+    dom = interim[interim.segment == "Domestic"]
+    now, was = (dom[dom.period_key == m].groupby("airline").pax.sum() for m in (k, prev))
+    got = {r.locator("td").first.inner_text(): r.locator("td").nth(1).inner_text() for r in page.locator(".page-new table").first.locator("tbody tr").all()}
+    assert {a: int(v.replace(",", "")) for a, v in got.items() if v != "0"} == {a: int(v) for a, v in now.items() if v > 0}
+    drop = now.sum() / was.sum() - 1
+    assert f"{abs(drop) * 100:.1f}% {'more' if drop > 0 else 'fewer'} than a year earlier" in page.locator(".headline li").first.inner_text()
+    f = city_pairs[city_pairs.o != city_pairs.d]
+    f = f.assign(r=[" – ".join(sorted(x)) for x in zip(f.o, f.d)])
+    m = f[f.period_key.isin([k, prev])].pivot_table(index="r", columns="period_key", values="pax", aggfunc="sum").fillna(0)
+    m = m[(m[k] > 0) & (m[prev] > 0)]
+    best = (m[k] - m[prev]).idxmax()
+    gains = page.locator(".card", has=page.locator("h3", has_text="Routes: biggest gains"))
+    assert gains.locator("tbody a").first.inner_text() == best
+    year = f[f.period_key.isin(months_back(k, 13) - {k})].groupby("r").pax.sum()
+    current = f[f.period_key == k].groupby("r").pax.sum()
+    new = {r for r, v in current.items() if v >= 500 and not year.get(r, 0)}
+    started = page.locator(".card", has=page.locator("h3", has_text="Routes that started"))
+    assert new == set(started.locator("a").all_inner_texts()) or len(new) > 8
+    shot(page, "44-whats-new", full_page=True)
+
+
+def test_stories_follow_the_scroll(page):
+    page.click("#v-stories")
+    expect(page.locator(".page a.story-card")).to_have_count(3)
+    for story in ("covid", "jet", "indigo"):
+        show(page, "stories", story)
+        steps = page.locator(".story-step")
+        text = " ".join(page.locator(".story-box p").all_inner_texts())
+        assert not re.search(r"–\s+(domestic|million)|NaN|undefined|null", text), text
+        steps.last.scroll_into_view_if_needed()
+        page.evaluate("document.querySelector('.story-step:last-child').scrollIntoView({block: 'center'})")
+        expect(steps.last).to_have_class(re.compile(r"\bon\b"))
+        page.wait_for_function("(() => { const t = document.querySelector('.story-canvas').inspect().t; return t >= 10 && Number.isInteger(t); })()")
+        top = page.locator(".story-stage").bounding_box()["y"]
+        assert page.locator(".topbar").bounding_box()["height"] <= top + 1 < 400   # the chart stays in view, below the header
+    page.wait_for_timeout(500)                                           # the text fades in
+    shot(page, "45-story")
+
+
+def test_compare_shows_and_downloads_both_sides(page, interim):
+    show(page, "compare", "airline", "IndiGo", "Air India")
+    last = int(interim.period_key.max())
+    year = interim[interim.period_key.isin(months_back(last))].groupby("airline").pax.sum()
+    cells = page.locator(".face tbody tr").first.locator("td")
+    close(cells.nth(0).inner_text(), year["IndiGo"])
+    close(cells.nth(1).inner_text(), year["Air India"])
+    assert "win" in cells.nth(0).get_attribute("class")
+    shot(page, "46-compare", full_page=True)
+    with page.expect_download() as d:
+        page.click("#cmp-save")
+    assert d.value.suggested_filename == "IndiGo vs Air India.png"
+    from PIL import Image
+    with Image.open(d.value.path()) as im:
+        assert im.size == (1200, 900) and len(im.convert("RGB").getcolors(1 << 20)) > 50
+    page.select_option("#cmp-kind", "city")
+    page.wait_for_function("document.querySelector('.face thead').innerText.includes('Delhi')")
+
+
+def test_quiz_can_be_played_and_is_remembered(page):
+    page.click("#v-quiz")
+    page.wait_for_selector(".quiz-options button")
+    quiz = page.evaluate("document.querySelector('.page-quiz').quiz.map(q => ({ answer: q.answer, options: q.options }))")
+    page.locator(".quiz-options button", has_text=re.compile(f"^{re.escape(quiz[0]['answer'])}$")).click()
+    expect(page.locator(".quiz-say")).to_contain_text("100 points")
+    page.click(".quiz-next")
+    wrong = [o for o in quiz[1]["options"] if o != quiz[1]["answer"]]
+    for o in wrong[:2]:
+        page.locator(".quiz-options button", has_text=re.compile(f"^{re.escape(o)}$")).click()
+    expect(page.locator(".quiz-say")).to_contain_text(f"It was {quiz[1]['answer']}")
+    page.click(".quiz-next")
+    box = page.locator(".quiz-draw").bounding_box()
+    dots = page.locator(".quiz-draw [data-year]")
+    xs = [dots.nth(i).bounding_box()["x"] + 7 for i in range(dots.count())]
+    assert page.locator(".quiz button.primary").is_disabled()
+    page.mouse.move(xs[0], box["y"] + 120); page.mouse.down(); page.mouse.move(xs[-1], box["y"] + 90, steps=12); page.mouse.up()
+    shot(page, "47-quiz")
+    page.locator(".quiz button", has_text="Check").click()
+    total = int(page.inner_text(".quiz-total").split("/")[0])
+    assert 100 <= total <= 200
+    show(page, "look")
+    show(page, "quiz")
+    assert page.inner_text(".quiz-total") == f"{total} / 300" and page.locator(".quiz-options").count() == 0
+
+
+def test_map_plays_over_the_months(page, city_pairs):
+    goto_map(page)
+    state = lambda: page.evaluate("() => { const i = document.querySelector('canvas.map3d').inspect(); return { at: i.at, month: i.month, stale: i.stale, playing: i.playing, flows: Object.fromEntries(i.flows.map(f => [f.name, f.value])) }; }")
+    key = lambda s: int(pd.Timestamp(s["month"], unit="ms").strftime("%Y%m"))
+    assert state()["at"] is None and not page.is_visible(".m3-time")
+    page.click(".m3-play")
+    page.wait_for_function("document.querySelector('canvas.map3d').inspect().at > 3")
+    page.click(".m3-play")
+    assert not state()["playing"] and float(state()["at"]).is_integer()
+    page.select_option(".m3-top", "0")
+    f = city_pairs[city_pairs.o != city_pairs.d]
+    f = f.assign(r=[" – ".join(sorted(x)) for x in zip(f.o, f.d)])
+    slide = lambda n: page.eval_on_selector(".m3-time", "(s, n) => { s.value = n; s.dispatchEvent(new Event('input')); }", n)
+    published = set(f.period_key)
+    seen = set()
+    for n in (0, 50, 60, 100, int(page.get_attribute(".m3-time", "max"))):
+        slide(n)
+        s = state()
+        seen.add(key(s))
+        assert s["stale"] == (key(s) not in published)
+        if not s["stale"]:
+            want = f[f.period_key == key(s)].groupby("r").pax.sum()
+            want = want[want > 0]
+            assert s["flows"].keys() == set(want.index) and all(s["flows"][r] == pytest.approx(v) for r, v in want.items())
+    assert {201906, 202004, int(f.period_key.max())} <= seen
+    slide(100)
+    page.locator("canvas.map3d").scroll_into_view_if_needed()
+    shot(page, "48-map-timeline")
+    page.click(".m3-all")
+    assert state()["at"] is None
+
+
+def test_fleet_staff_money_dashboard_matches_pandas(page):
+    page.select_option("#dash-select", "business")
+    page.wait_for_function("document.querySelectorAll('#grid .card').length === 8 && !document.querySelector('.card-body.loading')")
+    d = next(p for p in (ROOT / "web/data").iterdir() if p.is_dir())
+    one = pd.read_parquet(d / "fact_airline_yearly.parquet").merge(pd.read_parquet(d / "dim_airline.parquet")[["airline_key", "airline"]], on="airline_key")
+    last = one[one.period_key == 202404].set_index("airline")
+    rows = page.locator("#grid .card", has_text="Airline by airline").locator("tbody tr")
+    assert rows.count() == len(last)
+    for r in rows.all():
+        c = r.locator("td").all_inner_texts()
+        want = last.loc[c[0]]
+        assert int(c[1].replace(",", "")) == want.aircraft and float(c[3].replace(",", "")) == pytest.approx(want.revenue_m / 10, abs=0.01)
+        assert c[6] == "–" if not want.pax > 0 else float(c[6].replace(",", "")) == pytest.approx(want.pax / want.aircraft, abs=0.01)
+    assert page.locator("#grid .error").count() == 0
+    shot(page, "49-fleet-staff-money", full_page=True)
+
+
+def test_pages_fit_a_phone_and_follow_the_theme(browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", has_touch=True, is_mobile=True)
+    pg = ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    boot(pg)
+    for parts in (("look",), ("look", "airline", "IndiGo"), ("look", "route", "Delhi – Mumbai"), ("new",), ("stories",), ("stories", "jet"), ("compare", "city", "Pune", "Goa"), ("quiz", "practice")):
+        show(pg, *parts)
+        pg.wait_for_timeout(300)
+        assert pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, parts
+        assert pg.locator("#view-page .error").count() == 0, parts
+    show(pg, "look", "city", "Goa")
+    dark = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    pg.click("#btn-theme")
+    pg.wait_for_timeout(500)
+    assert pg.evaluate("getComputedStyle(document.body).backgroundColor") != dark and pg.inner_text(".page-head h2") == "Goa"
+    assert not errors
+    ctx.close()
+
+
+def test_ai_prompt_examples_compile_for_every_dataset(page):
+    """Every example given to the model must itself be a valid chart, including the yearly one."""
+    out = page.evaluate("""async () => {
+      const { systemPrompt } = await import('./src/ai.js'), { compileSpec } = await import('./src/spec.js');
+      const cat = await (await fetch(`data/${(await (await fetch('data/latest.json')).json()).version}/catalog.json`)).json();
+      const text = systemPrompt(cat), specs = [...text.matchAll(/^Q: .* -> (\\{.*\\})$/gm)].map(m => JSON.parse(m[1]));
+      for (const s of specs) { for (const k of ['top', 'sort', 'limit']) if (s[k] === null) delete s[k]; compileSpec(cat, s); }
+      return { n: specs.length, facts: Object.keys(cat.facts).filter(f => !text.includes(`"${f}"`)), yearly: specs.some(s => s.fact === 'airline_yearly') };
+    }""")
+    assert out["n"] >= 8 and out["yearly"] and not out["facts"]

@@ -17,6 +17,9 @@ BI-style dashboard that runs **entirely in the browser**: no backend, no API key
 4. **Publishes** versioned Parquet fact/dimension tables and a semantic catalog into `web/data/<version>/`.
 5. **Serves** a static dashboard builder that turns a small JSON *chart spec* into DuckDB SQL and renders it.
 
+Beyond the dashboards the site has a page for every city, route and airline, a monthly "what's new" summary, scrolling stories,
+head-to-head comparisons with a downloadable card, a daily quiz, and a 3D route map that plays month by month.
+
 ## Datasets
 
 ### Data status
@@ -25,15 +28,21 @@ BI-style dashboard that runs **entirely in the browser**: no backend, no API key
 | Dataset | Grain | Rows | First | Latest period |
 |---|---|---:|---|---|
 | `airline_monthly` | airline x fiscal month x segment (domestic / international) | 3,846 | Apr 2014 | **Oct 2026 (provisional)** |
-| `route_monthly` | directed city pair x month (scheduled domestic services) | 133,079 | Apr 2015 | **Aug 2026 (provisional)** |
-| `intl_airline_monthly` | carrier x month x direction (scheduled international services) | 22,308 | Jan 2015 | **Jun 2026 (provisional)** |
-| `intl_country_quarterly` | country x quarter x direction (scheduled international services) | 5,088 | Q1 2015 | **Q2 2026 (provisional)** |
-| `intl_citypair_quarterly` | directed city pair x quarter x direction (scheduled international services) | 31,444 | Q1 2015 | **Q2 2026 (provisional)** |
+| `route_monthly` | directed city pair x month (scheduled domestic services) | 135,687 | Apr 2015 | **Oct 2026 (provisional)** |
+| `intl_airline_monthly` | carrier x month x direction (scheduled international services) | 22,824 | Jan 2015 | **Sep 2026 (provisional)** |
+| `intl_country_quarterly` | country x quarter x direction (scheduled international services) | 5,208 | Q1 2015 | **Q3 2026 (provisional)** |
+| `intl_citypair_quarterly` | directed city pair x quarter x direction (scheduled international services) | 32,202 | Q1 2015 | **Q3 2026 (provisional)** |
+| `airline_yearly` | airline x fiscal year | 138 | FY 2014-15 | **FY 2024-25** |
+| `fleet_yearly` | airline x aircraft type x fiscal year | 401 | FY 2014-15 | **FY 2024-25** |
+| `staff_yearly` | airline x staff category x fiscal year | 828 | FY 2014-15 | **FY 2024-25** |
+| `finance_yearly` | airline x financial item x fiscal year | 2,020 | FY 2014-15 | **FY 2024-25** |
 
-Last crawl of the DGCA portal: **2026-11-18**; 672 statistics files parsed, newest source file modified 2026-11-17. The portal catalog lists 13,846 files, of which 13,672 (fleet, personnel, financial, older years, PDFs, other sections) are catalogued but not yet in the dashboards.
+Last crawl of the DGCA portal: **2026-12-12**; 1167 statistics files parsed, newest source file modified 2026-12-11. The portal catalog lists 14,156 files, of which 12,989 (older years, non-scheduled operators, PDFs, other sections) are catalogued but not yet in the dashboards.
 <!-- DATA-STATUS:END -->
 
 The same table, with the last crawl time, is shown in the app under **Data sources & coverage**.
+
+Yearly tables cover fleet, staff and finances per airline (money in ₹ crore; aircraft and staff counted on 31 March).
 
 Dimensions (airline, carrier, country, origin/destination place and city, route, fiscal year/quarter/month, segment, direction)
 and measures (including derived ones such as passenger load factor, always recomputed from sums, never averaged) are
@@ -72,8 +81,10 @@ dgca.gov.in ──crawl──▶ data/manifest.parquet ──download──▶ d
   neither, the builder and starter dashboards work fully.
 - **Videos**: every chart over time has a ▶ button that animates it (global filters apply; partial fiscal years are left
   out) and downloads it as a vertical or horizontal video at 0.25× to 2× speed: MP4, or WebM where the browser cannot record MP4.
-- **3D blocks**: any chart with two dimensions has a **3D** button: the dimensions form a square floor and each block's height is the
-  value. Rotate, zoom, hover for numbers, switch measure. Also a chart type in the builder. No WebGL or extra library.
+- **Full screen and downloads**: every widget opens in full screen; its **⋯** menu saves the chart as a PNG (title, filters and source
+  included) or the numbers as CSV.
+- **3D blocks**: every chart with two dimensions opens in 3D (the **3D** button switches to the flat chart): the dimensions form a square floor and each block's height is the
+  value, red below zero. Rotate, zoom, hover for numbers, switch measure. Also a chart type in the builder. No WebGL or extra library.
 - **3D surface**: month × fiscal year as a landscape, so seasons show as ridges (the Shape picker in the 3D view).
 - **Small multiples**: the **Split** button on any two-dimension chart over time gives every airline, route or country its own small
   chart, on one shared scale or each on its own.
@@ -108,10 +119,10 @@ Serve on your network: `python scripts/serve.py 8765 0.0.0.0` (static files from
 | `make update` | air-traffic statistics: crawl, download, parse, validate, publish |
 | `make update-all` | the above plus the whole-portal crawl |
 | `make crawl` / `download` / `parse` / `validate` / `publish` | individual steps (`dgca <step>`; `--years`, `--section`, `--ext`, `--force` where relevant) |
-| `make site-crawl` / `site-report` | crawl and summarise the whole portal (16k nodes, 13.8k file links, 1.1k extracted HTML tables) |
+| `make site-crawl` / `site-report` | crawl and summarise the whole portal (16k nodes, 14.1k file links, 1.1k extracted HTML tables) |
 | `make vendor` | fetch DuckDB-WASM, Parquet extension and Observable Plot into `web/vendor` |
 | `make serve` | static server with HTTP Range support, like GitHub Pages |
-| `make test` | Python tests (224) |
+| `make test` | Python and browser tests (251) |
 | `make test-web` | JS compiler vectors + Playwright e2e; regenerates `docs/screenshots/` |
 | `make ai-<task>` | headless Claude Code tasks (below) |
 

@@ -25,17 +25,23 @@ export function themeColors() {
   const get = (n) => css.getPropertyValue(n).trim();
   const ramp = [0, 1, 2, 3].map((i) => rgb(get(`--seq-${i}`)));
   const shade = (t) => { const u = 0.4 + t * 2.6, i = Math.min(2, Math.floor(u)); return mix(ramp[i], ramp[i + 1], u - i); };
-  return { floor: get("--surface-2"), line: get("--text-3"), grid: get("--line"), text: get("--text"), text2: get("--text-2"), halo: get("--surface"), accent: rgb(get("--series-2")), shade };
+  return { floor: get("--surface-2"), line: get("--text-3"), grid: get("--line"), text: get("--text"), text2: get("--text-2"), halo: get("--surface"), accent: rgb(get("--series-2")), floorRgb: rgb(get("--surface-2")), loss: rgb(get("--loss")), shade };
 }
 
 export function makeCanvas(className, W, H) {
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  let dpr = Math.min(2, devicePixelRatio || 1);
   const canvas = el("canvas", { className: `view3d ${className}`, tabIndex: 0, width: W * dpr, height: H * dpr });
   canvas.style.width = `${W}px`;
   canvas.style.height = `${H}px`;
   canvas.setAttribute("role", "img");
   const ctx = canvas.getContext("2d");
   const clear = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H); ctx.lineJoin = ctx.lineCap = "round"; };
+  /** Paint at `k` pixels per point while `fn` copies the picture, then go back. Needs `canvas.paint`. */
+  canvas.sharp = (k, fn) => {
+    const usual = dpr, size = (d) => { dpr = d; canvas.width = W * d; canvas.height = H * d; canvas.paint(); };
+    size(k);
+    try { fn(); } finally { size(usual); }
+  };
   return { canvas, ctx, clear };
 }
 
@@ -97,6 +103,13 @@ export function orbit(canvas, { state, home, H, reach, draw, hover, leave, tap }
 }
 
 /** Colour scale for the legend line. */
+/** A chart keeps its camera when its box changes (full screen, rotated phone), but moves closer or further so it still fits. */
+export function refit(S, home) {
+  const fit = home().dist;
+  if (S.fit && S.fit !== fit) S.view.dist = clamp((S.view.dist * fit) / S.fit, 10, 220);
+  S.fit = fit;
+}
+
 export function rampSwatch(shade) {
   const bar = el("i", { className: "v3-ramp" });
   bar.style.background = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((t) => str(shade(t))).join(",")})`;

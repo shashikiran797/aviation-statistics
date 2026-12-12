@@ -54,7 +54,7 @@ def upsert(df: pd.DataFrame, found: list[dict]) -> tuple[pd.DataFrame, dict]:
             df.loc[df.index[i], "last_seen"] = ts
             if str(df.at[df.index[i], "section"]).startswith("site/") and str(rec.get("section", "")).startswith("site/"):
                 # labels improve as the crawler gets smarter; never touch rows owned by a registered dataset section
-                for k in ("title", "entity", "fy"):
+                for k in ("title", "entity", "fy", "section"):
                     if rec.get(k):
                         df.loc[df.index[i], k] = rec[k]
             seen += 1

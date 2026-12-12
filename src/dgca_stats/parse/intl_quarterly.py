@@ -98,6 +98,12 @@ def _title(raw, head) -> str:
     return " ".join(str(v) for v in raw.iloc[:head].stack().dropna().astype(str))
 
 
+def _unnumbered(row, name_col: int, cols) -> bool:
+    """A carrier whose serial number was left out (Virgin Atlantic, Jul-Sep 2026): a name with a number in every column. The totals check still applies."""
+    return pd.isna(row.iloc[0]) and isinstance(row.iloc[name_col], str) and bool(row.iloc[name_col].strip()) and all(
+        isinstance(row.iloc[c[0]], (int, float)) and pd.notna(row.iloc[c[0]]) for c in cols)
+
+
 def read_named(path, kind: str) -> dict:
     """kind: 'airline' (T1), 'airline_month' (T2), 'country' (T3). Returns rows + the totals printed in the sheet."""
     raw = _frame(path)
@@ -135,7 +141,7 @@ def read_named(path, kind: str) -> dict:
         name = " ".join(str(raw.iloc[i, name_col]).split()) if pd.notna(raw.iloc[i, name_col]) else ""
         if m := SECTION_RE.match(first):
             section = "Indian" if m[1].upper() == "DOMESTIC" else "Foreign"
-        elif re.fullmatch(r"\d+", first):
+        elif re.fullmatch(r"\d+", first) or (_unnumbered(raw.iloc[i], name_col, cols) and section):
             if kind == "country" and not name:
                 continue
             vals = {(mo, meas, d): _num(raw.iloc[i, j]) for j, mo, meas, d in cols}

@@ -147,18 +147,26 @@ function axisTick(m, catalog) {
 }
 
 /** One chart for one measure. */
-function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, order, panel }) {
+function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, order, panel, tall }) {
   const [d0, d1] = spec.dimensions;
   const M = catalog.measures[measure];
   const timeX = catalog.dimensions[d0].kind === "time";
   const text = css("--text-2"), grid = css("--grid");
-  const base = { width, height: kind === "hbar" ? Math.max(180, 26 * new Set(data.map((r) => r.__x)).size + 40) : 250, marginLeft: kind === "hbar" ? 130 : 52, marginBottom: 34,
+  const namesWidth = () => {                                             // room for the longest name, but never half the chart
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "11px system-ui, sans-serif";
+    return Math.min(width * 0.45, Math.max(80, ...data.map((r) => ctx.measureText(String(r.__x)).width + 16)));
+  };
+  const rowsHeight = (key, least, extra) => { const n = new Set(data.map((r) => r[key])).size; return Math.max(least, 26 * n + extra, Math.min(tall || 0, 56 * n + extra)); };   // full screen: thicker rows, within reason
+  const base = { width, height: kind === "hbar" ? rowsHeight("__x", 180, 40) : tall ? Math.max(200, tall) : 250, marginLeft: kind === "hbar" ? namesWidth() : 52, marginBottom: 34,
     style: { background: "transparent", color: text, fontSize: "11px", overflow: "visible" } };
   const y = { label: null, grid: true, tickFormat: axisTick(measure, catalog), nice: true };
   const nX = new Set(data.map((r) => r.__x)).size;
   const crowded = !timeX && nX * 62 > width;                              // categorical labels that would collide
   const xT = { label: null, ...(timeX ? { tickFormat: (d) => monthLabel(d), ticks: width < 480 ? 4 : 8 } : { tickRotate: crowded ? -40 : 0 }) };
   if (crowded) base.marginBottom = 58;
+  const known = !timeX && catalog.dimensions[d0].ordered && catalog.dimensions[d0].values;
+  if (known) { const have = new Set(data.map((r) => r.__x)); xT.domain = known.filter((v) => have.has(v)); }   // months run April to March, not A to Z
   if (panel) {                                                           // a small multiple: little room, and a scale shared with its neighbours
     const xs = data.map((r) => r.__x);
     Object.assign(base, { height: 120, marginLeft: 44, marginRight: timeX ? 14 : 42, marginTop: 8, marginBottom: 22 });
@@ -189,9 +197,12 @@ function oneChart({ data, spec, catalog, measure, kind, width, onPick, colors, o
     const lo = css("--seq-0"), hi = css("--seq-3");
     const dark = getComputedStyle(document.documentElement).colorScheme === "dark";  // dark ramp runs dark -> light
     const hmax = Math.max(...data.map((r) => r[measure] || 0)) || 1;
-    marks = [Plot.cell(data, { x: "__x", y: "__s", fill: measure, inset: 1, rx: 3 }), Plot.text(data, { x: "__x", y: "__s", text: (r) => fmt(r[measure], M.format), fill: (r) => ((r[measure] || 0) / hmax > 0.55) === dark ? "#0b0b0b" : "#ffffff", fontSize: 10 })];
-    svg = Plot.plot({ ...base, marginLeft: 130, height: Math.max(200, 26 * new Set(data.map((r) => r.__s)).size + 50),
-      x: { ...xT, type: timeX ? "band" : "band", tickFormat: timeX ? (d) => monthLabel(d) : undefined }, y: { label: null, type: "band" }, color: { type: "linear", range: [lo, hi], legend: false }, marks });
+    const losses = data.some((r) => r[measure] < 0);                      // profit and loss: two colours that meet at zero
+    const far = Math.max(...data.map((r) => Math.abs(r[measure] || 0))) || 1;
+    const ink = (r) => (losses ? (Math.abs(r[measure] || 0) / far > 0.5 && !dark ? "#ffffff" : text) : ((r[measure] || 0) / hmax > 0.55) === dark ? "#0b0b0b" : "#ffffff");
+    marks = [Plot.cell(data, { x: "__x", y: "__s", fill: measure, inset: 1, rx: 3 }), Plot.text(data, { x: "__x", y: "__s", text: (r) => fmt(r[measure], M.format), fill: ink, fontSize: 10 })];
+    svg = Plot.plot({ ...base, marginLeft: 160, height: rowsHeight("__s", 200, 50),
+      x: { ...xT, type: timeX ? "band" : "band", tickFormat: timeX ? (d) => monthLabel(d) : undefined }, y: { label: null, type: "band" }, color: losses ? { type: "diverging", pivot: 0, symmetric: true, domain: [-far, far], interpolate: "rgb", range: [css("--loss"), css("--surface-2"), css("--gain")] } : { type: "linear", range: [lo, hi], legend: false }, marks });
   }
   return { svg, kind, noHidden };
 }
@@ -343,15 +354,15 @@ function multiples(host, { spec, rows, catalog }) {
   draw();
 }
 
-export function renderWidget(host, { spec, cols, rows, catalog, onPick, force }) {
+export function renderWidget(host, { spec, cols, rows, catalog, onPick, force, timeline, room }) {
   host.replaceChildren();
   let viz = force || chooseViz(spec, catalog);
   if (!rows.length) { host.append(el("div", "empty", "No rows match these filters.")); return viz; }
   if (viz === "kpi") { host.append(kpis(rows, spec, catalog)); return viz; }
   if (viz === "table" || !spec.measures.length) { host.append(tableView(cols, rows, catalog)); return "table"; }
   if (viz === "multiples") { multiples(host, { spec, rows, catalog }); return viz; }
-  if (viz === "bar3d" || viz === "surface3d") { renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideTip }); return viz; }
-  if (viz === "map3d") { renderMap(host, { spec, rows, catalog, onPick, showTip, hideTip }); return viz; }
+  if (viz === "bar3d" || viz === "surface3d") { renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideTip, room }); return viz; }
+  if (viz === "map3d") { renderMap(host, { spec, rows, catalog, onPick, showTip, hideTip, timeline, room }); return viz; }
   let data = prep(rows, spec, catalog);
   if (viz === "line" || (viz !== "bar" && viz !== "heatmap")) data = withGaps(data, spec, catalog);
   const d0 = spec.dimensions[0];
@@ -374,12 +385,14 @@ export function renderWidget(host, { spec, cols, rows, catalog, onPick, force })
   const grid = el("div");
   if (multi) { grid.style.cssText = "display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"; }
   host.append(grid);
+  const lines = multi ? Math.ceil(spec.measures.length / 2) : 1;
+  const tall = room ? Math.floor((room - 30) / lines) - (multi ? 30 : 10) : 0;
   for (const m of spec.measures) {
     const cell = el("div");
     cell.style.position = "relative";
     if (multi) cell.append(el("div", "hint", label(catalog, m)));
     const w = multi ? Math.max(260, Math.floor((width - 8) / Math.max(1, Math.min(2, spec.measures.length)))) : width;
-    const { svg } = oneChart({ data, spec, catalog, measure: m, kind: kind === "heatmap" && multi ? "bar" : kind, width: w, colors, order });
+    const { svg } = oneChart({ data, spec, catalog, measure: m, kind: kind === "heatmap" && multi ? "bar" : kind, width: w, colors, order, tall });
     cell.append(svg);
     grid.append(cell);
     interact(cell, svg, { kind, data: d1 && kind !== "heatmap" ? data.filter((r) => order.includes(r.__s)) : data, spec, catalog, measure: m, order, colors, onPick });

@@ -86,7 +86,71 @@ facts:
     dimensions: [origin, origin_city, origin_domain, destination, destination_city, destination_domain, route, direction, fy, quarter]
     measures: [intl_pax, intl_freight_t]
 
+  airline_yearly:
+    label: Airline business (yearly)
+    table: fact_airline_yearly
+    grain: airline x fiscal year
+    description: >
+      One row per Indian airline and fiscal year (2014-15 onward): aircraft and employees on 31 March, revenue, expenses and profit, with the
+      year's passengers for ratios. From DGCA's Fleet, Personnel & Financial Statistics, as reported by the airlines. Aircraft and
+      employees are year-end counts: an airline that filed nothing for a year (Jet Airways after 2017-18, GoAir after 2021-22) is simply absent, so all-airline totals cover those that filed. With several years selected, they show the average year, never a sum.
+    joins:
+      dim_airline: [airline_key, dim_airline, airline_key]
+      dim_period: [period_key, dim_period, period_key]
+    default_filters: []
+    dimensions: [airline, fy]
+    measures: [aircraft, staff, fin_revenue, fin_expense, fin_operating, fin_net, fin_margin, pax_per_aircraft, pax_per_employee, staff_per_aircraft, revenue_per_pax, revenue_per_ask, cost_per_ask]
+
+  fleet_yearly:
+    label: Fleet by aircraft type (yearly)
+    table: fact_fleet_yearly
+    grain: airline x aircraft type x fiscal year
+    description: >
+      Aircraft on 31 March each year, aircraft acquired and disposed of, departures and flying hours, by airline and aircraft type.
+      "Aircraft type" groups DGCA's many spellings into families; "Aircraft as published" keeps the original name.
+    joins:
+      dim_airline: [airline_key, dim_airline, airline_key]
+      dim_aircraft: [aircraft_key, dim_aircraft, aircraft_key]
+      dim_period: [period_key, dim_period, period_key]
+    default_filters: []
+    dimensions: [aircraft_type, aircraft_model, airline, fy]
+    measures: [fleet_aircraft, fleet_acquired, fleet_disposed, fleet_departures, fleet_hours, hours_per_day]
+
+  staff_yearly:
+    label: Staff by job (yearly)
+    table: fact_staff_yearly
+    grain: airline x staff category x fiscal year
+    description: >
+      Employees on 31 March each year and the year's spending on them, by airline and job. The number of women is published only in recent years.
+    joins:
+      dim_airline: [airline_key, dim_airline, airline_key]
+      dim_staff: [staff_key, dim_staff, staff_key]
+      dim_period: [period_key, dim_period, period_key]
+    default_filters: []
+    dimensions: [staff_category, airline, fy]
+    measures: [employees, women_share, staff_cost, cost_per_employee]
+
+  finance_yearly:
+    label: Revenue and expenses by item (yearly)
+    table: fact_finance_yearly
+    grain: airline x financial item x fiscal year
+    description: >
+      Operating revenue and expenses by line (passenger tickets, flight operations, maintenance and so on), by airline and fiscal year, in
+      rupees crore (1 crore = 10 million). Where a year was published again later, the newest edition is used.
+    joins:
+      dim_airline: [airline_key, dim_airline, airline_key]
+      dim_finance_item: [item_key, dim_finance_item, item_key]
+      dim_period: [period_key, dim_period, period_key]
+    default_filters: []
+    dimensions: [finance_item, finance_side, airline, fy]
+    measures: [item_revenue, item_expense]
+
 dimensions:
+  aircraft_type:    {label: Aircraft type, table: dim_aircraft, column: aircraft_type, kind: category, description: "Aircraft family, e.g. Airbus A320 family, Boeing 737, ATR 42/72."}
+  aircraft_model:   {label: Aircraft as published, table: dim_aircraft, column: aircraft_model, kind: category, description: "The aircraft name exactly as the airline reported it; spellings vary."}
+  staff_category:   {label: Job, table: dim_staff, column: staff_category, kind: category, description: "Pilots, cabin crew, other flight crew, maintenance, ticketing and sales, other staff."}
+  finance_item:     {label: Financial item, table: dim_finance_item, column: finance_item, kind: category, description: "Line of the operating account, e.g. Passenger tickets or Flight operations (which includes fuel)."}
+  finance_side:     {label: Revenue or expense, table: dim_finance_item, column: finance_side, kind: category, description: "Revenue or Expenses."}
   carrier:          {label: Carrier, table: dim_carrier, column: carrier, kind: category, description: "Airline operating scheduled international services (Indian and foreign); names harmonised across 46 quarters."}
   carrier_origin:   {label: Carrier type, table: dim_carrier, column: carrier_origin, kind: category, description: "Indian (domestic) carrier or Foreign carrier, as DGCA classifies them."}
   direction:        {label: Direction, table: dim_direction, column: direction, kind: category, description: "To India, From India, or Outside India (Indian carriers' flights between two foreign cities)."}
@@ -107,6 +171,31 @@ dimensions:
   segment:      {label: Segment, table: dim_segment, column: segment, kind: category, description: "Scheduled domestic or international services."}
 
 measures:
+  aircraft:          {label: Aircraft (year end), expr: "SUM(f.aircraft) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN f.aircraft IS NOT NULL THEN f.period_key END), 0)", unit: aircraft, additive: true, format: number, description: "On 31 March. With several years selected: the average year."}
+  staff:             {label: Employees (year end), expr: "SUM(f.staff) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN f.staff IS NOT NULL THEN f.period_key END), 0)", unit: employees, additive: true, format: compact, description: "On 31 March. With several years selected: the average year."}
+  fin_revenue:       {label: Operating revenue (₹ crore), expr: "SUM(f.revenue_m) / 10.0", unit: rupees crore, additive: true, format: compact}
+  fin_expense:       {label: Operating expenses (₹ crore), expr: "SUM(f.expense_m) / 10.0", unit: rupees crore, additive: true, format: compact}
+  fin_operating:     {label: Operating profit or loss (₹ crore), expr: "SUM(f.operating_m) / 10.0", unit: rupees crore, additive: true, format: compact}
+  fin_net:           {label: Net profit or loss (₹ crore), expr: "SUM(f.net_m) / 10.0", unit: rupees crore, additive: true, format: compact, description: "After non-operating items and income tax."}
+  fin_margin:        {label: Operating margin, expr: "100.0 * SUM(f.operating_m) / NULLIF(SUM(CASE WHEN f.operating_m IS NOT NULL THEN f.revenue_m END), 0)", unit: "%", additive: false, format: percent, description: "Operating profit or loss as a share of operating revenue."}
+  pax_per_aircraft:  {label: Passengers per aircraft, expr: "SUM(CASE WHEN f.aircraft > 0 AND f.pax > 0 THEN f.pax END) * 1.0 / NULLIF(SUM(CASE WHEN f.aircraft > 0 AND f.pax > 0 THEN f.aircraft END), 0)", unit: passengers, additive: false, format: compact, description: "The year's passengers divided by the year-end fleet."}
+  pax_per_employee:  {label: Passengers per employee, expr: "SUM(CASE WHEN f.staff > 0 AND f.pax > 0 THEN f.pax END) * 1.0 / NULLIF(SUM(CASE WHEN f.staff > 0 AND f.pax > 0 THEN f.staff END), 0)", unit: passengers, additive: false, format: compact}
+  staff_per_aircraft: {label: Employees per aircraft, expr: "SUM(CASE WHEN f.aircraft > 0 AND f.staff > 0 THEN f.staff END) * 1.0 / NULLIF(SUM(CASE WHEN f.aircraft > 0 AND f.staff > 0 THEN f.aircraft END), 0)", unit: employees, additive: false, format: number}
+  revenue_per_pax:   {label: Operating revenue per passenger (₹), expr: "1000000.0 * SUM(CASE WHEN f.pax > 0 THEN f.revenue_m END) / NULLIF(SUM(CASE WHEN f.revenue_m > 0 AND f.pax > 0 THEN f.pax END), 0)", unit: rupees, additive: false, format: number}
+  revenue_per_ask:   {label: Revenue per seat-km (₹), expr: "1.0 * SUM(CASE WHEN f.ask_million > 0 THEN f.revenue_m END) / NULLIF(SUM(CASE WHEN f.revenue_m > 0 THEN f.ask_million END), 0)", unit: rupees, additive: false, format: number, description: "Operating revenue per available seat-kilometre."}
+  cost_per_ask:      {label: Cost per seat-km (₹), expr: "1.0 * SUM(CASE WHEN f.ask_million > 0 THEN f.expense_m END) / NULLIF(SUM(CASE WHEN f.expense_m > 0 THEN f.ask_million END), 0)", unit: rupees, additive: false, format: number, description: "Operating expenses per available seat-kilometre."}
+  fleet_aircraft:    {label: Aircraft (year end), expr: "SUM(f.aircraft) * 1.0 / NULLIF(COUNT(DISTINCT f.period_key), 0)", unit: aircraft, additive: true, format: number, description: "On 31 March. With several years selected: the average of the years it was in a fleet."}
+  fleet_acquired:    {label: Aircraft acquired, expr: "SUM(f.acquired)", unit: aircraft, additive: true, format: number}
+  fleet_disposed:    {label: Aircraft disposed of, expr: "SUM(f.disposed)", unit: aircraft, additive: true, format: number}
+  fleet_departures:  {label: Departures (all flights), expr: "SUM(f.departures)", unit: flights, additive: true, format: compact}
+  fleet_hours:       {label: Hours flown (all flights), expr: "SUM(f.hours)", unit: hours, additive: true, format: compact}
+  hours_per_day:     {label: Flying hours per aircraft per day, expr: "SUM(CASE WHEN f.aircraft > 0 THEN f.hours END) / NULLIF(365.0 * SUM(CASE WHEN f.hours IS NOT NULL THEN f.aircraft END), 0)", unit: hours, additive: false, format: number, description: "The year's hours divided by the year-end fleet and 365 days."}
+  employees:         {label: Employees (year end), expr: "SUM(f.staff) * 1.0 / NULLIF(COUNT(DISTINCT CASE WHEN f.staff IS NOT NULL THEN f.period_key END), 0)", unit: employees, additive: true, format: compact, description: "On 31 March. With several years selected: the average year."}
+  women_share:       {label: Share of women, expr: "100.0 * SUM(f.staff_women) / NULLIF(SUM(CASE WHEN f.staff_women IS NOT NULL THEN f.staff END), 0)", unit: "%", additive: false, format: percent, description: "Published only in recent years."}
+  staff_cost:        {label: Spending on staff (₹ crore), expr: "SUM(f.staff_cost) / 10.0", unit: rupees crore, additive: true, format: compact}
+  cost_per_employee: {label: Spending per employee (₹ lakh), expr: "10.0 * SUM(CASE WHEN f.staff > 0 THEN f.staff_cost END) / NULLIF(SUM(CASE WHEN f.staff_cost > 0 THEN f.staff END), 0)", unit: rupees lakh, additive: false, format: number, description: "The year's spending divided by year-end employees."}
+  item_revenue:      {label: Revenue (₹ crore), expr: "SUM(f.revenue_m) / 10.0", unit: rupees crore, additive: true, format: compact}
+  item_expense:      {label: Expenses (₹ crore), expr: "SUM(f.expense_m) / 10.0", unit: rupees crore, additive: true, format: compact}
   intl_pax:          {label: International passengers, expr: "SUM(f.pax)", unit: passengers, additive: true, format: compact}
   intl_freight_t:    {label: International freight (tonnes), expr: "SUM(f.freight_t)", unit: tonnes, additive: true, format: compact}
   route_pax:         {label: Route passengers, expr: "SUM(f.pax)", unit: passengers, additive: true, format: compact}
@@ -169,5 +258,24 @@ known_issues:        # documented gaps in the source data; checks that match one
     note: "January 2025 lists one 'Hyderabad to HYDERABAD' row (2 passengers). It is kept so the month still reconciles to the sheet total."
   - id: city_pair_gaps
     note: "City-pair files are missing at the source for May 2021 and May 2024, and the file named 'June 2019' contains an unrelated airline list. Those three months have no route rows."
+  - id: alliance_air_fleet_2014
+    file: "ALLIANCE AIR 1.18.xlsx"
+    note: "Alliance Air's 2014-15 fleet table lists 10 aircraft but prints a total of 8, so it is quarantined; its fleet starts in 2015-16 here."
+  - id: yearly_2014_fleet
+    explains: yearly_vs_totals
+    cases: ["aircraft 2014-15"]
+    note: "Fleet 2014-15: GoAir's table (19 aircraft) is missing at the source and Alliance Air's is quarantined, so the airlines add up to 29 aircraft fewer than DGCA's total of 409."
+  - id: yearly_2015_fleet_total
+    explains: yearly_vs_totals
+    cases: ["aircraft 2015-16"]
+    note: "Fleet 2015-16: the table DGCA titled 'All scheduled Indian airlines' lists only the state-owned ones (136 aircraft). With the private airlines' table (312) it matches the sum of airlines."
+  - id: yearly_2024_staff
+    explains: yearly_vs_totals
+    cases: ["employees 2024-25"]
+    note: "Staff 2024-25: DGCA's total includes about 1,400 employees of an airline whose own tables are not published for that year (Blue Dart)."
+  - id: yearly_vistara_money
+    note: "Vistara's revenue lines for 2014-15 add up to 593 million rupees against a printed total of 691, and its printed operating loss for 2018-19 (9,005 million) is larger than revenue minus the expense lines (8,237). Totals are shown as printed, so they differ slightly from the sum of the items."
+  - id: yearly_column_labels
+    note: "Four financial tables (Vistara 2018-19, Akasa Air and Blue Dart 2023-24, Quikjet 2024-25) label their newest column with the previous year; it is read as the year the table was published for."
 
 dashboards: []

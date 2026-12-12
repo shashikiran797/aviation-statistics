@@ -110,7 +110,10 @@ Pipeline (Python, runs in CI) -> versioned Parquet + manifest -> static site (Du
   shared Direction dimension; every sheet validated against its own printed totals; footer misprints judged against an independent table of the same quarter;
   3-way table reconciliation (91/91) and an exact reconciliation with the monthly airline statistics (monthly = quarterly + Indian carriers' flights outside India,
   to the passenger, in every clean quarter).
-- **Not yet in dashboards** (catalogued, downloadable on demand with `dgca download --section ... --ext ...`): fleet/personnel/financial tables, non-scheduled operators, pre-2014 years,
+- **Yearly airline business data done** (FY2014-15 - FY2024-25): fleet by aircraft type, staff by job and financial results per airline, combined with traffic
+  (passengers per aircraft and per employee, revenue and cost per seat-km). Printed totals checked in every file; fleet and staff compared with DGCA's own all-airline sheets.
+- **Pages beyond dashboards done**: look up (city, route, airline), what's new, stories, compare, quiz; a month slider on the 3D map.
+- **Not yet in dashboards** (catalogued, downloadable on demand with `dgca download --section ... --ext ...`): non-scheduled operators, pre-2014 years,
   accident/incident reports, licences, aerodromes. Each is an `onboard-section` AI task (see prompts/).
 
 ## Findings worth knowing

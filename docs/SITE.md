@@ -26,8 +26,14 @@ let you slice the same fact both ways.
 ![Routes, dark](screenshots/22-routes-dark.png)
 ![Routes, mobile](screenshots/23-routes-mobile.png)
 
+### Full screen, pictures, CSV
+Every widget has a full-screen button (Esc to leave) and a **⋯** menu: download image (PNG with title, filters and source; charts only),
+download CSV, view SQL, edit, remove.
+
+![Downloaded image](screenshots/50-image-pax-fy.png)
+
 ### 3D blocks
-Every chart with two dimensions has a **3D** button: the dimensions form a square floor and the height of each block is the value.
+Every chart with two dimensions opens in 3D; its **3D** button switches to the flat chart and back (tables and load factors start flat). Values below zero are red blocks. The dimensions form a square floor and the height of each block is the value.
 "3D blocks" is also a chart type in the builder. Dimensions without a natural order show their largest values (8 to 40).
 
 ![3D blocks on the overview dashboard](screenshots/40-blocks-3d-overview.png)
@@ -47,6 +53,44 @@ only its routes, or split each route by direction. "3D route map" is also a char
 ![3D route map, one city by direction](screenshots/37-route-map-3d-city.png)
 ![3D route map, dark](screenshots/38-route-map-3d-dark.png)
 ![3D route map, mobile](screenshots/39-route-map-3d-mobile.png)
+
+**Play over time** under the map runs through the months, or drag the slider to one month. One scale is used for all months, so heights and colours compare.
+Months that DGCA never published show the previous month faded, with a note. `All months together` goes back to the total.
+
+![Map timeline](screenshots/48-map-timeline.png)
+
+### Look up
+Search a city, route or airline (`Look up` in the header). Each has its own page and link, for example `#/look/city/Pune`: last 12 months, change on the year before,
+rank, share of national traffic, busiest month, time of year, top routes and a map. Airline pages add fleet, staff and money. Comparisons only use months that DGCA published in both years.
+
+![City page](screenshots/43-city-page.png)
+
+### What's new
+The latest month against the same month a year earlier, worked out from the data: airlines and market share, biggest gains and losses by city and route, routes that started or stopped,
+and records broken. Any earlier month can be picked, and the summary can be copied as text.
+
+![What's new](screenshots/44-whats-new.png)
+
+### Stories
+Three topics told by scrolling, with a chart that follows the text: the 2020 shutdown, the end of Jet Airways, and IndiGo's rise. The numbers in the text are computed from the data.
+
+![Story](screenshots/45-story.png)
+
+### Compare
+Two cities, routes or airlines side by side. `Download image` saves the comparison as a 1200 x 900 picture. Yearly figures are only compared when both are for the same year.
+
+![Compare](screenshots/46-compare.png)
+
+### Quiz
+Three questions a day, the same for everyone: name the airline, name the route, draw what happened next. Scores and streaks stay in the browser. Practice rounds are unlimited.
+
+![Quiz](screenshots/47-quiz.png)
+
+### Fleet, staff & money dashboard
+Yearly figures per airline from FY2014-15: aircraft by type, employees by job, revenue, costs and profit (₹ crore), passengers per aircraft and per employee.
+Fleet and staff are counts on 31 March. An airline that filed nothing for a year is absent, so totals cover those that filed.
+
+![Fleet, staff and money](screenshots/49-fleet-staff-money.png)
 
 ### International dashboard
 Quarterly carrier, country and city-pair traffic with a shared Direction dimension (to India, from India, outside India).
@@ -138,7 +182,7 @@ This repo already includes steps 1 and 3 (the `.gitignore` exception, the commit
 
 - **Range requests:** GitHub Pages supports HTTP Range, which DuckDB-WASM needs for Parquet. `scripts/serve.py` mimics this locally.
 - **HTTPS:** Pages is HTTPS, so the service worker registers and the app is installable and works offline after a first visit.
-- **Updating data:** run `make update`, commit `web/data`, push. The old version directory can be deleted; `latest.json` points at the current one.
+- **Updating data:** run `make update` (about 5 minutes; it reads both the fiscal-year pages and the live monthly, city-pair, quarterly and yearly listings on the portal, and stops with an error if a listing cannot be read), commit `web/data`, push. The old version directory can be deleted; `latest.json` points at the current one.
 - **Size:** `web/vendor` is ~39 MB and `web/data` ~10 MB, well under the 1 GB Pages limit.
 - **Scheduled refresh (optional):** a weekly workflow can run `make update`, commit changes to `web/data` and let the push trigger the deploy.
   Run AI repair tasks locally; CI does not run them.

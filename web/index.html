@@ -100,7 +100,7 @@
 
 <header class="topbar">
   <div class="brand"><span class="brand-mark" aria-hidden="true">✈</span><div><h1>India aviation statistics</h1><p id="data-meta">Loading data…</p></div></div>
-  <nav class="views" aria-label="Views"><button id="v-dash" class="on">Dashboards</button><button id="v-cat">Data catalog</button></nav>
+  <nav class="views" aria-label="Views"><button id="v-dash" class="on">Dashboards</button><button id="v-look" data-page="look">Look up</button><button id="v-new" data-page="new">What's new</button><button id="v-stories" data-page="stories">Stories</button><button id="v-compare" data-page="compare">Compare</button><button id="v-quiz" data-page="quiz">Quiz</button><button id="v-cat">Data catalog</button></nav>
   <div class="top-actions">
     <select id="dash-select" aria-label="Dashboard"></select>
     <button id="btn-new" class="primary">+ Add widget</button>
@@ -131,6 +131,8 @@
     <section><div id="cat-summary" class="status"></div><div id="cat-results"></div></section>
   </div>
 </main>
+
+<main id="view-page" hidden></main>
 
 <main id="view-dash">
   <div id="status" class="status" role="status"></div>
@@ -166,7 +168,7 @@
 </dialog>
 
 <!-- generic modal -->
-<dialog id="modal"><form method="dialog" class="builder-head"><h2 id="modal-title"></h2><span><button type="button" id="modal-full" class="ghost" aria-label="Full screen" title="Full screen" aria-pressed="false">⛶</button><button value="x" class="ghost" aria-label="Close">✕</button></span></form><div id="modal-body" class="modal-body"></div></dialog>
+<dialog id="modal"><form method="dialog" class="builder-head"><h2 id="modal-title"></h2><span><button type="button" id="modal-full" class="ghost" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v3M15 4h3a2 2 0 0 1 2 2v3M9 20H6a2 2 0 0 1-2-2v-3M15 20h3a2 2 0 0 0 2-2v-3"/></svg></button><button value="x" class="ghost" aria-label="Close" title="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></form><div id="modal-body" class="modal-body"></div></dialog>
 
 <div id="tip" class="tip" hidden></div>
 <input id="file-in" type="file" accept="application/json" hidden>

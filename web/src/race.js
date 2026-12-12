@@ -13,12 +13,12 @@ const secPerStep = (n) => Math.min(1.7, 18 / Math.max(1, n - 1));
 const THEMES = {
   dark: {
     bg: ["#1d2044", "#0d101f"], title: "#f4f5fb", sub: "#9da3c0", axis: "#8b91ae", note: "#6f7591", value: "#fff", ring: "#fff",
-    watermark: "rgba(255,255,255,0.16)", grid: "rgba(255,255,255,0.09)",
+    watermark: "rgba(255,255,255,0.34)", grid: "rgba(255,255,255,0.09)",
     lines: ["#f5a94d", "#6aa8f0", "#4ecb93", "#f07470", "#c59bf5", "#e6d35a", "#45d0dc", "#f28cc0", "#b8bfcc", "#a6d65c", "#d99a6c", "#8f8cf0"],
   },
   light: {
     bg: ["#ffffff", "#eef0f7"], title: "#12142b", sub: "#4d5270", axis: "#5f6480", note: "#6f7591", value: "#12142b", ring: "#fff",
-    watermark: "rgba(18,20,43,0.10)", grid: "rgba(18,20,43,0.12)",
+    watermark: "rgba(18,20,43,0.26)", grid: "rgba(18,20,43,0.12)",
     lines: ["#c96a00", "#2368c4", "#0f8a5a", "#cf3b3a", "#7b49c4", "#8a7500", "#007f8c", "#c23d83", "#5d6678", "#4f7f12", "#96572b", "#4a46b8"],
   },
 };
@@ -59,7 +59,7 @@ export function niceStep(max) {
   return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
 }
 
-function wrap(ctx, text, maxWidth) {
+export function wrap(ctx, text, maxWidth) {
   const lines = [""];
   for (const word of text.split(" ")) {
     const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
@@ -88,12 +88,15 @@ export function drawFrame(ctx, race, t) {
   const size = wide ? 60 : title.length > 40 ? 66 : 84;
   ctx.font = `800 ${size}px ${FONT}`;
   let y = wide ? 100 : 170;
-  for (const line of wrap(ctx, title, W - 140)) { text(line, 70, y, size, theme.title, 800); y += size + 10; }
+  const headW = W - (wide ? 620 : 140);                             // horizontal: the running date sits right of the heading
+  for (const line of wrap(ctx, title, headW)) { text(line, 70, y, size, theme.title, 800); y += size + 10; }
   ctx.font = `400 38px ${FONT}`;
   y -= 20;
-  for (const line of wrap(ctx, subtitle, W - 140)) { text(line, 70, y, 38, theme.sub); y += 52; }
+  for (const line of wrap(ctx, subtitle, headW)) { text(line, 70, y, 38, theme.sub); y += 52; }
 
-  const left = 170, right = W - 340, top = y + (wide ? 40 : 90), bottom = H - (wide ? 160 : 190);
+  ctx.font = `700 32px ${FONT}`;
+  const names = Math.max(...series.map((s) => ctx.measureText(s.name).width));
+  const left = 170, right = W - Math.max(240, Math.min(names + 80, 420)), top = y + (wide ? 40 : 200), bottom = H - (wide ? 160 : 190);
   const span = Math.max(1, t);                                     // the x axis stretches as time is revealed
   const shown = Math.floor(t + 1e-6);
   const now = series.map((s) => valueAt(s.values, t));
@@ -105,7 +108,10 @@ export function drawFrame(ctx, race, t) {
   const Y = (v) => bottom - ((v - ymin) / (ymax - ymin)) * (bottom - top);
 
   ctx.textAlign = "right";
-  text(labels[Math.min(labels.length - 1, Math.round(t))], W - 60, top + 150, 200, theme.watermark, 800, W - 200);
+  // the running date has its own place, so it never crosses the lines
+  const date = labels[Math.min(labels.length - 1, Math.round(t))];
+  if (wide) text(date, W - 70, 130, 120, theme.watermark, 800, 520);
+  else { ctx.textAlign = "left"; text(date, 66, top - 60, 130, theme.watermark, 800, W - 140); ctx.textAlign = "right"; }
   const step = niceStep(ymax - ymin);
   ctx.strokeStyle = theme.grid;
   ctx.lineWidth = 2;
@@ -114,7 +120,9 @@ export function drawFrame(ctx, race, t) {
     text(fmt(v, format), left - 22, Y(v) + 11, 30, theme.axis);
   }
   ctx.textAlign = "center";
-  const every = Math.ceil((span + 1) / (wide ? 10 : 5));
+  ctx.font = `400 30px ${FONT}`;
+  const labelW = Math.max(...labels.map((l) => ctx.measureText(l).width)) + 36;
+  const every = Math.ceil((span + 1) / Math.max(1, Math.min(wide ? 10 : 5, Math.floor((right - left) / labelW))));
   for (let i = 0; i <= shown && i < labels.length; i += every) text(labels[i], X(i), bottom + 55, 30, theme.axis);
 
   ctx.lineWidth = series[0] && labels.length > 40 ? 6 : 9;
@@ -194,10 +202,21 @@ export function chartSeries(spec, rows, measure, partial = []) {
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+const ICONS = {
+  play: '<path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M8 5v14M16 5v14" stroke-width="3.5"/>',
+  save: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
+  vertical: '<rect x="7" y="3" width="10" height="18" rx="2.5"/>',
+  horizontal: '<rect x="3" y="7" width="18" height="10" rx="2.5"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
 /** Preview canvas with play, scrub and download. `show(race)` loads a chart; `controls` are disabled while recording. */
 function player(controls = []) {
-  const play = el("button", { id: "race-play", textContent: "▶ Play" });
-  const record = el("button", { id: "race-record", className: "primary", textContent: "⤓ Download video" });
+  const play = el("button", { type: "button", id: "race-play" });
+  const record = el("button", { id: "race-record", type: "button", className: "primary", innerHTML: `${icon("save")}Download` });
+  record.title = "Download this video";
+  const clock = el("output", { className: "race-clock" });
   const scrub = el("input", { id: "race-scrub", type: "range", min: 0, step: 0.01, ariaLabel: "Time" });
   const canvas = el("canvas", { id: "race-canvas", width: SIZES.vertical[0], height: SIZES.vertical[1] });
   canvas.setAttribute("role", "img");
@@ -207,16 +226,23 @@ function player(controls = []) {
   const stepSec = () => secPerStep(race.labels.length) / speed;
   const speedBtns = SPEEDS.map((v) => el("button", { type: "button", textContent: `${v}×`, ariaPressed: String(v === speed) }));
   const orient = el("button", { type: "button", id: "race-orient" });
-  const orientLabel = () => (orient.textContent = canvas.width > canvas.height ? "▭ Horizontal" : "▯ Vertical");
-  orient.title = "Switch between vertical and horizontal video";
+  const orientLabel = () => (orient.innerHTML = canvas.width > canvas.height ? `${icon("horizontal")}<span>Horizontal</span>` : `${icon("vertical")}<span>Vertical</span>`);
+  orient.ariaLabel = orient.title = "Switch between vertical and horizontal video";
   orientLabel();
   const speedGroup = el("span", { className: "race-speed", role: "group", ariaLabel: "Playback speed" }, ...speedBtns);
 
-  const draw = (t) => { scrub.value = t; drawFrame(ctx, race, t); };
-  const stop = () => { cancelAnimationFrame(frame); frame = 0; play.textContent = "▶ Play"; };
+  const playing = (on) => { play.innerHTML = icon(on ? "pause" : "play"); play.ariaLabel = play.title = on ? "Pause" : "Play"; };
+  playing(false);
+  const draw = (t) => {
+    scrub.value = t;
+    scrub.style.setProperty("--done", `${last ? (t / last) * 100 : 0}%`);
+    clock.textContent = scrub.ariaValueText = race.labels[Math.round(t)];
+    drawFrame(ctx, race, t);
+  };
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; playing(false); };
   const run = (from, onEnd) => {
     stop();
-    play.textContent = "❚❚ Pause";
+    playing(true);
     const sec1 = stepSec();
     const t0 = performance.now() - from * sec1 * 1000;
     const tick = (now) => {
@@ -242,6 +268,7 @@ function player(controls = []) {
     if (!scrub.disabled) drawFrame(ctx, race, Number(scrub.value));
   };
   play.onclick = () => (frame ? stop() : run(Number(scrub.value) >= last ? 0 : Number(scrub.value)));
+  canvas.onclick = () => play.click();                         // a disabled button ignores this, so recording is safe
   scrub.oninput = () => { stop(); draw(Number(scrub.value)); };
 
   const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => window.MediaRecorder?.isTypeSupported(m));
@@ -282,20 +309,21 @@ function player(controls = []) {
       const i = s.values.findLastIndex((v) => v !== null);
       return `${s.name} ${fmt(s.values[i], race.format)} in ${race.labels[i]}`;
     }).join(", ");
-    if (empty) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+    if (empty) { clock.textContent = ""; ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
     last = race.labels.length - 1;
     scrub.max = last;
     draw(last);
   };
 
-  return { show, options: [speedGroup, orient], parts: [canvas, el("div", { className: "frow race-bar" }, play, scrub, record), status] };
+  const bar = el("div", { className: "race-bar" }, play, scrub, clock, el("i", { className: "race-break" }), ...controls, speedGroup, orient, record);
+  return { show, parts: [canvas, bar, status] };
 }
 
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** Fiscal years / quarters at either end of a fact table that it only partly covers. */
 async function partialPeriods(db, catalog, fact, time) {
-  if (time === "period") return [];
+  if (time === "period" || fact.endsWith("_yearly")) return [];   // yearly tables hold whole fiscal years only
   const table = catalog.facts[fact].table;
   const { rows } = await db.query(`SELECT p.fy AS fy, p.quarter AS quarter, p.fy_month_num AS m FROM dim_period p WHERE p.period_key IN ((SELECT min(period_key) FROM ${table}), (SELECT max(period_key) FROM ${table})) ORDER BY p.period_key`);
   const quarterly = fact.endsWith("_quarterly");                // one row per quarter, keyed by one of its months
@@ -331,5 +359,5 @@ export async function chartVideoPanel({ db, catalog, spec, rows, title, filters 
   };
   measureSel.onchange = load;
   load();
-  return el("div", { className: "race" }, el("div", { className: "frow" }, measureSel, ...view.options), ...view.parts);
+  return el("div", { className: "race" }, ...view.parts);
 }

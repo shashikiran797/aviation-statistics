@@ -17,7 +17,7 @@ def build(man: pd.DataFrame, out) -> dict:
         "path": m.entity.where(~stats, "Data & Reports > Aviation data statistics > Air transport"),
         "title": m.title, "fy": m.fy, "ext": m.ext, "url": m.s3_url,
         "kind": m.s3_url.str.startswith("dgca-dynamic://").map({True: "dynamic", False: "file"}),
-        "in_dashboards": (m.parse_status == "ok") & stats,
+        "in_dashboards": m.parse_status == "ok",
         "available": m.status.ne("missing"),
     })
     # statistics pdf twins of parsed xlsx are noise in a browse list: keep one row per (title) for stats

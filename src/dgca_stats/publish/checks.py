@@ -106,3 +106,27 @@ def route_vs_airline(fact, fact_route, dim_airline, known: list[dict]) -> dict:
             "months_compared": int(len(j)), "within_tolerance": int(len(j) - len(bad)), "tolerance": TOLERANCE,
             "median_ratio": round(float(j.ratio.median()), 5), "deviations": devs,
             "unexplained": int(sum(1 for d in devs if not d["explained"]))}
+
+
+def yearly_vs_totals(tables: dict, totals: dict, known: list[dict]) -> dict:
+    """Fleet, staff and money: the airlines must add up to DGCA's own 'All scheduled Indian airlines' tables for the same year."""
+    def mine(t, col):
+        return tables[t].groupby("period_key")[col].sum()
+
+    all_air = "all_scheduled_indian_airlines"
+    fl, st, mo = (totals[k][totals[k].airline_key == all_air] for k in ("fleet", "staff", "finance"))
+    res = mo[mo.side == "result"]
+    pairs = [("aircraft", fl.groupby("period_key").aircraft.sum(), mine("fact_fleet_yearly", "aircraft")), ("employees", st.groupby("period_key").staff.sum(), mine("fact_staff_yearly", "staff"))]
+    pairs += [(label, res[res["item"] == item].set_index("period_key").amount, mine("fact_airline_yearly", col)) for label, item, col in (("revenue", "revenue", "revenue_m"), ("expenses", "expense", "expense_m"))]
+    devs, ratios = [], []
+    for what, theirs, ours in pairs:
+        for pk in theirs.index.intersection(ours.index):
+            r = float(ours[pk] / theirs[pk]) if theirs[pk] else float("nan")
+            ratios.append(r)
+            if not abs(r - 1) <= 0.01:
+                fy = f"{pk // 100}-{(pk // 100 + 1) % 100:02d}"
+                note = next((k["note"] for k in known if "yearly_vs_totals" in _as_list(k.get("explains")) and f"{what} {fy}" in _as_list(k.get("cases"))), "")
+                devs.append({"period_key": int(pk), "label": f"{what} {fy}", "ratio": round(r, 4), "explained": bool(note), "note": note})
+    return {"name": "yearly_vs_totals", "unit": "yearly totals", "description": "Fleet, staff and money: sum of airlines vs DGCA's all-airline tables, per year",
+            "months_compared": len(ratios), "within_tolerance": len(ratios) - len(devs), "tolerance": 0.01, "median_ratio": round(float(pd.Series(ratios).median()), 5),
+            "deviations": devs, "unexplained": sum(1 for d in devs if not d["explained"])}

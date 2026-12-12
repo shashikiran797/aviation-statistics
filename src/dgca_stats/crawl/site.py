@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 from collections import deque
+from datetime import datetime
 from io import StringIO
 from urllib.parse import unquote, urljoin
 
@@ -162,31 +163,76 @@ def extract_tables(html: str):
     return out
 
 
-def seeds(portal: Portal) -> list[dict]:
-    """Every menu entry in the sitemap, with its English breadcrumb."""
-    html = portal.get("jsp/dgca/footerLink/sitemap.jsp")["text"]
-    soup = BeautifulSoup(html, "lxml")
-    out, seen = [], set()
+def _words(tag) -> str:
+    return " ".join(tag.get_text().split()) if tag else ""
+
+
+def _breadcrumb(a) -> tuple[int, list[str]]:
+    """(preference, section > ... > title) of one menu link.
+
+    The page repeats the menu in several blocks, and since late 2026 the header nests whole sections inside its own dropdowns. So the
+    path stops at the block that holds one section: 0 section panel, 1 sitemap body, 2 side menu, 3 anything else in the header."""
+    chain, rank = [], 3
+    for p in a.parents:
+        css = p.get("class") or []
+        if p.name == "li":
+            chain.append(_words(p.find("a")))
+        if "item-level-0" in css:
+            rank = 0
+        elif "site-content" in css:                                      # its heading is the section's name
+            chain.append(_words(p.find(["h1", "h2", "h3", "h4", "h5", "h6", "span", "p", "a"])))
+            rank = 1
+        elif "side-navigation" in css:
+            rank = 2
+        elif "dgca-dbim-dropdown" not in css:
+            continue
+        break
+    crumbs = [c for c in [*reversed(chain), _words(a)] if c]
+    return rank, [c for i, c in enumerate(crumbs) if i == 0 or c != crumbs[i - 1]]
+
+
+def seeds(portal: Portal, refresh=False) -> list[dict]:
+    """Every menu entry in the sitemap once, with its English breadcrumb from the most reliable copy of the menu."""
+    soup = BeautifulSoup(portal.get("jsp/dgca/footerLink/sitemap.jsp", refresh)["text"], "lxml")
+    best = {}
     for a in soup.find_all(attrs={"data-url": True}):
-        chain = []
-        for p in a.parents:
-            if p.name == "li":
-                first = p.find("a")
-                chain.append(" ".join((first.get_text() if first else "").split()))
-        crumbs = [c for c in reversed(chain) if c]
-        title = " ".join(a.get_text().split())
-        if not crumbs or crumbs[-1] != title:
-            crumbs.append(title)
         u = a["data-url"].strip()
-        if u not in seen:
-            seen.add(u)
-            out.append({"route": u, "crumbs": crumbs})
-    return out
+        rank, crumbs = _breadcrumb(a)
+        if u and (u not in best or rank < best[u][0]):
+            best[u] = (rank, crumbs)
+    return [{"route": u, "crumbs": c} for u, (_, c) in sorted(best.items(), key=lambda x: x[1][0])]
 
 
-def crawl(portal: Portal, refresh=False, max_nodes=4000, max_depth=5, log=print):
+STATISTICS = {"Domestic Air Transport > Monthly Statistics", "Domestic Air Transport > Yearly Statistics", "International Air Transport > Quarterly Statistics"}
+
+
+def recent(crumbs: list[str]) -> bool:
+    """Is a page worth reading again? Yearly pages of older fiscal years are settled; every other listing can gain files at any time."""
+    years = [int(y) for y in re.findall(r"\b(20\d\d)\s*-\s*(?:20)?\d\d\b", " ".join(crumbs))]
+    return not years or max(years) >= datetime.now().year - 2
+
+
+def statistics(portal: Portal, log=print) -> list[dict]:
+    """File links on the portal's live listings of the statistics we publish (monthly by operator, city pairs, quarterly, yearly).
+
+    Stops with an error when a listing is missing or cannot be read: a silent gap here looks exactly like "nothing new"."""
+    start = [s for s in seeds(portal, refresh=True)
+             if SERVICE_RE.match(s["route"]) and s["crumbs"][0] == "Data & Reports" and " > ".join(s["crumbs"][-2:]) in STATISTICS]
+    if len(start) != len(STATISTICS):
+        raise RuntimeError(f"statistics listings changed on the portal: found {[s['crumbs'] for s in start]}")
+    pages, files, _ = crawl(portal, refresh=recent, log=log, start=start)
+    # every current listing is "rulebook" content; plain pages are the pre-2015 archive, which has had a dead link for years
+    bad = [p for p in pages if (p["kind"] == "rulebook" or p["depth"] == 0) and p["status"] != "ok"]
+    if bad:
+        raise RuntimeError(f"{len(bad)} statistics listings could not be read, e.g. {bad[0]['route']} (HTTP {bad[0]['http_status']}, {bad[0]['error']})")
+    return files
+
+
+def crawl(portal: Portal, refresh=False, max_nodes=50000, max_depth=5, log=print, start=None):
+    """`refresh`: read again instead of using the cached copy; True, False or a function of the page's breadcrumb."""
+    again = refresh if callable(refresh) else (lambda crumbs, always=refresh: always)
     pages, files, tables = [], [], []
-    queue = deque((s["route"], s["crumbs"], 0, "sitemap") for s in seeds(portal))
+    queue = deque((s["route"], s["crumbs"], 0, "sitemap") for s in (seeds(portal) if start is None else start))
     seen = set()
     while queue and len(pages) < max_nodes:
         route, crumbs, depth, parent = queue.popleft()
@@ -195,6 +241,7 @@ def crawl(portal: Portal, refresh=False, max_nodes=4000, max_depth=5, log=print)
             continue
         seen.add(key)
         title = crumbs[-1] if crumbs else key
+        refresh = again(crumbs)
         rec = dict(route=key, parent=parent, depth=depth, title=title, section_path=" > ".join(crumbs), kind="unhandled",
                    status="skipped", http_status=None, n_links=0, n_files=0, n_tables=0, error=None)
         html = None
@@ -267,6 +314,8 @@ def crawl(portal: Portal, refresh=False, max_nodes=4000, max_depth=5, log=print)
         pages.append(rec)
         if len(pages) % 50 == 0:
             log(f"  {len(pages)} nodes, {len(queue)} queued, {len(files)} files, {len(tables)} tables")
+    if queue and len(pages) >= max_nodes:                                # a cut-off crawl would replace the full catalog with part of it
+        raise RuntimeError(f"stopped at {max_nodes} nodes with {len(queue)} still queued; raise --max-nodes")
     log(f"site crawl: {len(pages)} nodes, {len(files)} file links, {len(tables)} html tables, {portal.n_requests} live requests")
     return pages, files, tables
 

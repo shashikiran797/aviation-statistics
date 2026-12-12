@@ -10,12 +10,18 @@ from .parse.registry import dataset_for
 
 
 def cmd_crawl(a):
+    """Two places on the portal list statistics: the fiscal-year pages, and Data & Reports (monthly, city pairs, quarterly, yearly)."""
+    from .crawl import site
     sess = http.session()
     df = manifest.load()
     years = set(a.years.split(",")) if a.years else None
     recs, unsupported = disc.discover(sess, refresh=a.refresh, years=years)
+    with site.Portal() as portal:
+        listed = site.to_manifest_rows(site.statistics(portal))
     df, st = manifest.upsert(df, recs)
+    df, st2 = manifest.upsert(df, listed)
     manifest.save(df)
+    print(f"crawl: {len(listed)} files in the statistics listings, {st2['new']} new")
     print(f"crawl: {len(recs)} files found, {st['new']} new, {st['seen_again']} already known; "
           f"{len(unsupported)} pages with unsupported layout")
     for u in unsupported:
@@ -115,7 +121,7 @@ def main(argv=None):
     sub.add_parser("validate", help="check coverage and cross-checks; non-zero exit on problems").set_defaults(f=cmd_validate)
     sub.add_parser("publish", help="build parquet + semantic catalog into web/data").set_defaults(f=cmd_publish)
     sub.add_parser("status", help="coverage report").set_defaults(f=cmd_status)
-    s = sub.add_parser("site-crawl", help="crawl the entire portal into site_pages/site_tables + manifest"); s.add_argument("--refresh", action="store_true"); s.add_argument("--max-nodes", type=int, default=4000); s.add_argument("--max-depth", type=int, default=5); s.set_defaults(f=cmd_site_crawl)
+    s = sub.add_parser("site-crawl", help="crawl the entire portal into site_pages/site_tables + manifest"); s.add_argument("--refresh", action="store_true"); s.add_argument("--max-nodes", type=int, default=50000); s.add_argument("--max-depth", type=int, default=5); s.set_defaults(f=cmd_site_crawl)
     sub.add_parser("site-report", help="summarise the site crawl").set_defaults(f=cmd_site_report)
     s = sub.add_parser("update", help="crawl -> download -> parse -> validate -> publish"); s.add_argument("--years"); s.set_defaults(f=cmd_update)
     a = p.parse_args(argv)

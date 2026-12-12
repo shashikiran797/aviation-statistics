@@ -238,7 +238,9 @@ def test_catalog_checks_and_known_issues_present():
     by = {c["name"]: c for c in cat["checks"]}
     assert {"route_vs_airline", "intl_internal", "intl_vs_monthly_airline_stats"} <= set(by)
     assert all(c["unexplained"] == 0 for c in cat["checks"])
-    assert by["intl_internal"]["months_compared"] == 91 and by["intl_internal"]["within_tolerance"] == 91   # 46 quarters x 2, minus the missing Q1 2026 city-pair file
+    k = R("fact_intl_airline_monthly").period_key.unique()
+    quarters = len({(x // 100, (x % 100 - 1) // 3) for x in k})
+    assert by["intl_internal"]["months_compared"] == by["intl_internal"]["within_tolerance"] == quarters * 2 - 1   # every quarter twice, minus the missing Q1 2026 city-pair file
     assert 28 <= by["intl_vs_monthly_airline_stats"]["within_tolerance"] <= by["intl_vs_monthly_airline_stats"]["months_compared"]
     dev = {x["label"] for x in by["intl_vs_monthly_airline_stats"]["deviations"]}
     assert {"2022Q1", "2022Q4", "2024Q2", "2019Q3"} <= dev and all(x["explained"] for x in by["intl_vs_monthly_airline_stats"]["deviations"])
@@ -254,3 +256,11 @@ def test_foreign_to_foreign_rows_in_india_block_are_tagged_outside_india():
     assert len(out) > 0 and (out.od == "Foreign").all() and (out.dd == "Foreign").all()
     rc = p[p.reclassified]
     assert 5 <= rc.route_key.nunique() <= 12 and (rc.direction_key == 3).all()
+
+
+def test_a_carrier_without_a_serial_number_is_kept():
+    """DGCA left Virgin Atlantic's number out in Jul-Sep 2026; dropping the row made the sheet miss its own total by 44,551 passengers."""
+    p = named("26Q3_2.xlsx", "airline_month")
+    assert [x for x in iq.validate_named(p) if not x.startswith("warn")] == []
+    virgin = [v for sec, n, v in p["rows"] if n == "VIRGIN ATLANTIC AIRLINES" and sec == "Foreign"]
+    assert len(virgin) == 1 and virgin[0][(7, "pax", "To India")] == 44551

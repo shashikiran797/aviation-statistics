@@ -7,8 +7,8 @@ import pandas as pd
 from .. import config
 import re
 
-from . import city_pair, intl_quarterly, monthly, monthly_cal
-from .registry import dataset_for, operator_from_title
+from . import airline_yearly, city_pair, intl_quarterly, monthly, monthly_cal
+from .registry import dataset_for, operator_from_title, yearly_of
 
 
 def _sibling(df, row, table: int):
@@ -57,6 +57,23 @@ def _parse_intl(df, i, row, ds, path, stats):
     stats["warnings"] += len(notes)
 
 
+def _parse_yearly(df, i, row, ds, path, stats):
+    place = yearly_of(row["entity"])
+    if place is None:
+        raise monthly.LayoutError(f"airline and year not recognised in '{row['entity']}'")
+    entity, fy = place
+    tidy, problems = airline_yearly.parse(path, ds["kind"], fy)
+    hard = [x for x in problems if not x.startswith("warn:")]
+    if hard:
+        raise monthly.LayoutError("; ".join(hard))
+    out = config.INTERIM / f"airline_{ds['kind']}_yearly"
+    out.mkdir(parents=True, exist_ok=True)
+    tidy.assign(entity=entity, edition=fy, source_url=row["s3_url"], file_sha256=row["content_sha256"], parsed_by="code").to_parquet(out / f"{row['content_sha256']}.parquet", index=False)
+    df.at[i, "parse_status"], df.at[i, "parse_rows"], df.at[i, "error"] = "ok", len(tidy), ("; ".join(problems)[:300] if problems else None)
+    stats["ok"] += 1
+    stats["warnings"] += len(problems)
+
+
 def run(df: pd.DataFrame, only_pending=True, log=print) -> dict:
     stats = {"ok": 0, "quarantined": 0, "skipped": 0, "warnings": 0}
     out_dir = config.INTERIM / "airline_monthly"
@@ -79,6 +96,9 @@ def run(df: pd.DataFrame, only_pending=True, log=print) -> dict:
         try:
             if ds["dataset"] == "intl_quarterly":
                 _parse_intl(df, i, row, ds, path, stats)
+                continue
+            if ds["dataset"] == "airline_yearly":
+                _parse_yearly(df, i, row, ds, path, stats)
                 continue
             if ds["dataset"] == "city_pair_monthly":
                 fn = str(row["portal_path"]).rsplit("/", 1)[-1]

@@ -13,6 +13,7 @@ from . import coverage
 from . import intl as intl_pub
 from . import places
 from . import site as site_pub
+from . import yearly as yearly_pub
 from .names import AGGREGATES, canonical, display, slug
 
 FACT_COLS = ["departures", "hours", "kms_thousand", "pax", "pax_km_million", "ask_million",
@@ -192,6 +193,10 @@ def build(man: pd.DataFrame) -> dict:
         "source_sha": d.file_sha256.str[:12].values,
     }).sort_values(["period_key", "airline_key", "segment_key"]).reset_index(drop=True)
 
+    yearly = yearly_pub.build(set(man[man.parse_status == "ok"].content_sha256), set(dim_period.period_key), set(dim_airline.airline_key), fact)
+    if yearly is not None:
+        extra_tables.update(yearly["tables"])
+
     h = hashlib.sha256(pd.util.hash_pandas_object(fact, index=False).values.tobytes())
     h.update(pd.util.hash_pandas_object(man[["s3_url", "title", "status", "parse_status"]].astype(str), index=False).values.tobytes())
     for dim in (dim_airline, dim_period, dim_segment):   # any change to published tables must change the version (cache busting)
@@ -227,6 +232,8 @@ def build(man: pd.DataFrame) -> dict:
     if "fact_intl_citypair_quarterly" in tables:
         catalog["checks"].append(checks_mod.intl_internal(tables["fact_intl_airline_monthly"], tables["fact_intl_country_quarterly"], tables["fact_intl_citypair_quarterly"], known))
         catalog["checks"].append(checks_mod.intl_vs_monthly_airline_stats(tables["fact_intl_airline_monthly"], tables["dim_carrier"], tables["fact_intl_citypair_quarterly"], fact, dim_airline, known))
+    if yearly is not None:
+        catalog["checks"].append(checks_mod.yearly_vs_totals(tables, yearly["totals"], known))
     (out / "catalog.json").write_text(json.dumps(catalog, indent=1))
 
     # --- provenance + conflicts
@@ -243,7 +250,7 @@ def build(man: pd.DataFrame) -> dict:
             shutil.rmtree(old)
     print(f"publish: version {version}: {len(fact)} fact rows, {len(dim_airline)} airlines, "
           f"{len(dim_period)} months; {n_dupes} duplicate rows dropped, {len(conflicts)} conflicting rows logged; "
-          f"site catalog: {site_stats['files']} files, {site_stats['tables']} tables; routes: {route_stats}; intl: {intl_stats}")
+          f"site catalog: {site_stats['files']} files, {site_stats['tables']} tables; routes: {route_stats}; intl: {intl_stats}; yearly: {yearly and yearly['stats']}")
     return {"version": version, "rows": len(fact)}
 
 

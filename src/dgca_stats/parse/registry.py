@@ -3,6 +3,8 @@ import re
 
 MONTHLY_RE = re.compile(r"^MONTHLY TRAFFIC AND OPERATING STATISTICS OF .*\bON SCHEDULED (DOMESTIC|INTERNATIONAL) SERVICES", re.I | re.S)
 
+YEARLY_RE = {"fleet": re.compile(r"\bTYPE OF AIRCRAFT WISE FLEET STATISTICS OF\b", re.I), "staff": re.compile(r"\bPERSONNEL STATISTICS OF\b", re.I),
+             "finance": re.compile(r"\bYEAR-WISE DETAILED FINANCIAL RESULTS OF\b", re.I)}
 
 INTL_Q_RE = re.compile(r"/airTransport/international/quaterly/(\d\d)Q([1-4])_([1-4])\.xlsx$", re.I)
 CITYPAIR_RE = re.compile(r"/airTransport/domestic/monthly/[^/]*CITY\s*PAIR[^/]*\.xlsx$", re.I)
@@ -24,4 +26,14 @@ def dataset_for(title: str, ext: str, path: str = "") -> dict | None:
     t = " ".join((title or "").split())
     if ext in ("xlsx",) and (m := MONTHLY_RE.search(t)):
         return {"dataset": "airline_monthly", "segment": m.group(1).lower()}
+    if ext in ("xlsx", "xlsm"):
+        for kind, rx in YEARLY_RE.items():
+            if rx.search(t):
+                return {"dataset": "airline_yearly", "kind": kind}
     return None
+
+
+def yearly_of(entity: str) -> tuple[str, str] | None:
+    """Portal path '... > Fleet, Personnel & Financial Statistics 2024-2025 > INDIGO' -> ('INDIGO', '2024-25')."""
+    m = re.search(r"Fleet, Personnel & Financial Statistics (\d{4})-(?:20)?(\d\d)\s*>\s*([^>]+?)\s*$", entity or "")
+    return (m[3], f"{m[1]}-{m[2]}") if m else None
