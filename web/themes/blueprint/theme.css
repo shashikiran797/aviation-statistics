@@ -1,0 +1,75 @@
+/* Blueprint: a technical drawing. Cyanotype paper with a drafting grid, white linework, sheet numbers and title blocks. */
+html:root[data-skin="blueprint"]{
+  color-scheme:dark;
+  --bg:#0c3d6e; --surface:#0e4a85; --surface-2:#115796; --line:rgba(234,246,255,.5); --grid:rgba(234,246,255,.18);
+  --text:#f2f9ff; --text-2:#cfe6fa; --text-3:#9cc4e6; --accent:#ffe066; --accent-ink:#0b2f57;
+  --series-1:#f2f9ff; --series-2:#7fe0ff; --series-3:#ffe066; --series-4:#ff9ec7; --series-5:#8affc0; --series-6:#ffb070; --series-7:#c3b5ff; --series-8:#ff7b7b;
+  --seq-0:#1d62ad; --seq-1:#4f9bdc; --seq-2:#a3d4f7; --seq-3:#f2f9ff;
+  --good:#8affc0; --good-ink:#8affc0; --crit:#ff8a8a; --loss:#e0525a; --gain:#7fe0ff; --shadow:none; --video-bg:#0c3d6e;
+  --draft:"Bahnschrift","DIN Alternate","Arial Narrow",ui-monospace,"DejaVu Sans Mono",Consolas,monospace;
+}
+html[data-skin="blueprint"] body{font-family:var(--draft);font-size:13.5px;letter-spacing:.03em;background:
+  linear-gradient(rgba(234,246,255,.22) 1px,transparent 1px) 0 0/100px 100px,
+  linear-gradient(90deg,rgba(234,246,255,.22) 1px,transparent 1px) 0 0/100px 100px,
+  linear-gradient(rgba(234,246,255,.08) 1px,transparent 1px) 0 0/20px 20px,
+  linear-gradient(90deg,rgba(234,246,255,.08) 1px,transparent 1px) 0 0/20px 20px,var(--bg);background-attachment:fixed}
+html[data-skin="blueprint"] :is(button,select,input,textarea){font-family:var(--draft)}
+html[data-skin="blueprint"] svg:not(.ico) text{font-family:var(--draft)!important}
+html[data-skin="blueprint"] ::selection{background:var(--accent);color:var(--accent-ink)}
+
+html[data-skin="blueprint"] button{border-radius:0;background:rgba(12,61,110,.7);border:1px solid var(--line);text-transform:uppercase;font-size:11.5px;letter-spacing:.12em;padding:6px 11px}
+html[data-skin="blueprint"] button:hover{background:var(--text);color:var(--bg);border-color:var(--text)}
+html[data-skin="blueprint"] button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+html[data-skin="blueprint"] button.primary:hover{filter:none;background:#fff0a0}
+html[data-skin="blueprint"] button.ghost{background:transparent;border-color:transparent}
+html[data-skin="blueprint"] :is(select,input[type=text],input[type=number],input[type=search],textarea){border-radius:0;background:rgba(8,40,76,.8);border-color:var(--line)}
+html[data-skin="blueprint"] :is(button,select,input,summary):focus-visible{outline:2px dashed var(--accent);outline-offset:2px}
+
+/* title block as the top bar */
+html[data-skin="blueprint"] .topbar{background:rgba(8,40,76,.92);border-bottom:2px solid var(--text);padding:0;gap:0;align-items:stretch;flex-wrap:wrap}
+html[data-skin="blueprint"] .brand{padding:10px 20px;border-right:1px solid var(--line);min-width:300px}
+html[data-skin="blueprint"] .brand-mark{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--text);border-radius:50%;font-size:17px;color:var(--text)}
+html[data-skin="blueprint"] .brand h1{font-size:15px;text-transform:uppercase;letter-spacing:.22em}
+html[data-skin="blueprint"] .brand p{font-size:10px;letter-spacing:.06em;max-width:520px}
+html[data-skin="blueprint"] .brand p::before{content:"DWG NO. DGCA-STAT  ·  ";color:var(--accent)}
+html[data-skin="blueprint"] .views{background:transparent;border-radius:0;padding:0;gap:0;align-self:stretch;flex:1 1 auto}
+html[data-skin="blueprint"] .views button{border:0;border-right:1px solid var(--line);height:100%;padding:0 16px;background:transparent}
+html[data-skin="blueprint"] .views button.on{background:var(--text);color:var(--bg);box-shadow:none;font-weight:700}
+html[data-skin="blueprint"] .top-actions{padding:10px 16px;border-left:1px solid var(--line);margin-left:auto}
+html[data-skin="blueprint"] .menu{border-radius:0;background:#0a3560;border:1px solid var(--text)}
+html[data-skin="blueprint"] .menu button{border:0;text-transform:none;letter-spacing:.02em;font-size:13px}
+html[data-skin="blueprint"] .filters{background:rgba(8,40,76,.6);border-bottom:1px dashed var(--line)}
+html[data-skin="blueprint"] .filters .f-lbl{color:var(--accent);letter-spacing:.2em}
+html[data-skin="blueprint"] .xf{border-radius:0;background:transparent;border-color:var(--accent);color:var(--accent)}
+html[data-skin="blueprint"] :is(.pop,.tip){border-radius:0;background:#0a3560;border:1px solid var(--text)}
+html[data-skin="blueprint"] .status{text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+
+/* sheets */
+html[data-skin="blueprint"] .grid{gap:34px;counter-reset:sheet}
+html[data-skin="blueprint"] .card{counter-increment:sheet;position:relative;background:rgba(10,53,96,.55);border:1px solid var(--text);border-radius:0;outline:1px dashed var(--line);outline-offset:6px;padding-bottom:26px}
+html[data-skin="blueprint"] .card::after{content:"SHEET " counter(sheet,decimal-leading-zero) "  ·  SCALE 1:1";position:absolute;right:-1px;bottom:-1px;padding:3px 10px;border:1px solid var(--text);background:var(--bg);font-size:9.5px;letter-spacing:.18em;color:var(--text-2)}
+html[data-skin="blueprint"] .card-head{padding:10px 14px 8px;margin:0 0 4px;border-bottom:1px solid var(--line)}
+html[data-skin="blueprint"] .card-head h3{text-transform:uppercase;letter-spacing:.14em;font-size:12.5px;font-weight:700}
+html[data-skin="blueprint"] .card-head h3::before{content:"A-" counter(sheet,decimal-leading-zero) "  ";color:var(--accent)}
+html[data-skin="blueprint"] .card-head p{font-size:11px;letter-spacing:.04em}
+html[data-skin="blueprint"] .card-tools button{border:0;background:transparent;padding:2px 6px}
+html[data-skin="blueprint"] .card-tools button:hover{background:var(--text);color:var(--bg)}
+html[data-skin="blueprint"] .card-tools .card-menu{border-radius:0;background:#0a3560;border:1px solid var(--text)}
+html[data-skin="blueprint"] .legend i{height:0;border-top:2px solid;background:transparent!important;width:16px}
+html[data-skin="blueprint"] .kpi .v{font-weight:600;font-size:32px;letter-spacing:.02em;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--text);padding-bottom:2px}
+html[data-skin="blueprint"] .kpi .l{text-transform:uppercase;letter-spacing:.14em;font-size:10px;margin-top:3px}
+html[data-skin="blueprint"] table.t th{background:#0a3560;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px;border-bottom:2px solid var(--text)}
+html[data-skin="blueprint"] table.t td{border-bottom:1px dashed var(--line)}
+html[data-skin="blueprint"] table.t tbody tr:hover td{background:rgba(255,255,255,.1)}
+html[data-skin="blueprint"] dialog{border-radius:0;background:#0a3560;border:2px solid var(--text);box-shadow:0 0 0 6px rgba(8,40,76,.6)}
+html[data-skin="blueprint"] dialog::backdrop{background:rgba(4,22,44,.75);backdrop-filter:none}
+html[data-skin="blueprint"] .builder-head h2{text-transform:uppercase;letter-spacing:.18em;font-size:13px}
+html[data-skin="blueprint"] :is(.tile,.story,.rank,.face,.cat-row,.cat-sections,.ai-tier,.chip,.slot,.preview .card-body,.skin-card,.skin-sw){border-radius:0}
+html[data-skin="blueprint"] .tile{background:rgba(10,53,96,.55)}
+html[data-skin="blueprint"] :is(.eyebrow,.tag){text-transform:uppercase;letter-spacing:.18em}
+html[data-skin="blueprint"] :is(.page-head h2,.page h2){text-transform:uppercase;letter-spacing:.1em}
+html[data-skin="blueprint"] .cat-sections button.on{background:var(--text);color:var(--bg)}
+html[data-skin="blueprint"] a{color:#9fe8ff}
+html[data-skin="blueprint"] :is(code,pre){background:rgba(4,22,44,.7);border:1px solid var(--line);border-radius:0;color:#bff1ff}
+@media (max-width:900px){html[data-skin="blueprint"] .brand{min-width:0;border-right:0}html[data-skin="blueprint"] .views{overflow-x:auto;flex:1 1 100%}html[data-skin="blueprint"] .views button{padding:9px 12px;height:auto}html[data-skin="blueprint"] .top-actions{border-left:0}html[data-skin="blueprint"] .grid{gap:26px}}
+html[data-skin="blueprint"] .card-tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);text-shadow:none}

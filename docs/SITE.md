@@ -197,6 +197,13 @@ boarding-pass cards with a perforated head, split-flap numbers, and the data sta
 **Gazette** is a light broadsheet: centred masthead, serif headlines, ruled columns instead of boxes, large serif numerals.
 
 ![Gazette theme](screenshots/53-theme-gazette.png)
+**Blueprint** is a technical drawing: cyanotype paper with a drafting grid, a title-block header, and sheet numbers on every card.
+**Radar** is an air-traffic scope: green phosphor, range rings with a sweeping beam, scanlines and bracketed "TRK" data blocks.
+**Cockpit** is a glass panel: bezelled screens with screws, tick-marked dial readouts for headline numbers, an annunciator strip for filters, and the nav docked along the bottom like a mode-control panel.
+
+![Blueprint theme](screenshots/54-theme-blueprint.png)
+![Radar theme](screenshots/54-theme-radar.png)
+![Cockpit theme](screenshots/54-theme-cockpit.png)
 ![Theme picker](screenshots/52-theme-picker.png)
 
 ### Adding a theme

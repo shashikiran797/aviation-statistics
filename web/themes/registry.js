@@ -15,6 +15,12 @@ export const THEMES = [
     swatch: ["#07080a", "#171a1f", "#ffb000", "#3ee0ff", "#6bff8a"] },
   { id: "gazette", name: "Gazette", blurb: "A broadsheet: masthead, serif headlines, ruled columns instead of boxes, ink on newsprint.", modes: false, color: "#f4efe4",
     swatch: ["#f4efe4", "#1b1713", "#8c1c13", "#1f4e79", "#b07d12"] },
+  { id: "blueprint", name: "Blueprint", blurb: "A technical drawing: cyanotype paper, drafting grid, white linework, sheet numbers.", modes: false, color: "#0c3d6e",
+    swatch: ["#0c3d6e", "#f2f9ff", "#ffe066", "#7fe0ff", "#ff9ec7"] },
+  { id: "radar", name: "Radar", blurb: "An air-traffic scope: green phosphor, range rings, a sweeping beam, bracketed data blocks.", modes: false, color: "#020a05",
+    swatch: ["#020a05", "#3dff7a", "#ffd24a", "#4de1ff", "#ff6bd6"] },
+  { id: "cockpit", name: "Cockpit", blurb: "A glass panel: bezelled screens, dial readouts, an annunciator strip, a mode-control bar at the bottom.", modes: false, color: "#0a0c10",
+    swatch: ["#0a0c10", "#29d3ff", "#3ddc84", "#ffb020", "#ff4fd8"] },
 ];
 export const DEFAULT = "classic";
 const KEY = "dgca.skin";

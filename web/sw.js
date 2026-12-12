@@ -1,9 +1,9 @@
 // Offline support. App shell: stale-while-revalidate. Vendor (DuckDB-WASM etc): cache-first.
 // Data: network-first with cache fallback. Range requests (Parquet) go straight to the network.
-const V = "v15";
+const V = "v16";
 const SHELL = `shell-${V}`, VENDOR = `vendor-${V}`, DATA = `data-${V}`;
 const PRECACHE = ["./", "index.html", "styles.css", "manifest.webmanifest", "icons/icon.svg", "icons/favicon-32.png",
-  "themes/registry.js", "themes/board/theme.css", "themes/board/theme.js", "themes/gazette/theme.css", "src/ai.js", "src/app.js", "src/blocks3d.js", "src/camera3d.js", "src/catalog.js", "src/changes.js", "src/charts.js", "src/compare.js", "src/db.js", "src/facts.js", "src/format.js", "src/geo.js", "src/image.js", "src/libs.js", "src/map3d.js",
+  "themes/registry.js", "themes/board/theme.css", "themes/board/theme.js", "themes/gazette/theme.css", "themes/blueprint/theme.css", "themes/radar/theme.css", "themes/cockpit/theme.css", "src/ai.js", "src/app.js", "src/blocks3d.js", "src/camera3d.js", "src/catalog.js", "src/changes.js", "src/charts.js", "src/compare.js", "src/db.js", "src/facts.js", "src/format.js", "src/geo.js", "src/image.js", "src/libs.js", "src/map3d.js",
   "src/pages.js", "src/profile.js", "src/quiz.js", "src/race.js", "src/spec.js", "src/starter.js", "src/store.js", "src/stories.js"];
 
 self.addEventListener("install", e => {

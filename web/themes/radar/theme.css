@@ -1,0 +1,81 @@
+/* Radar: an air-traffic scope. Green phosphor on black, range rings, a sweeping beam, scanlines, bracketed data blocks. */
+html:root[data-skin="radar"]{
+  color-scheme:dark; background:#020a05;
+  --bg:#020a05; --surface:#04130a; --surface-2:#082013; --line:#14502c; --grid:#0c2f1b;
+  --text:#c9ffd9; --text-2:#7fe6a0; --text-3:#47a86a; --accent:#3dff7a; --accent-ink:#00150a;
+  --series-1:#3dff7a; --series-2:#ffd24a; --series-3:#4de1ff; --series-4:#ff6bd6; --series-5:#d8ffe4; --series-6:#ff8a3d; --series-7:#a98bff; --series-8:#ff5a4d;
+  --seq-0:#06311a; --seq-1:#0f7a38; --seq-2:#2fd669; --seq-3:#c4ffd8;
+  --good:#3dff7a; --good-ink:#3dff7a; --crit:#ff5a4d; --loss:#c23a30; --gain:#4de1ff; --shadow:none; --video-bg:#020a05;
+  --mono:ui-monospace,"JetBrains Mono","DejaVu Sans Mono",Consolas,monospace;
+}
+html[data-skin="radar"] body{font-family:var(--mono);font-size:13px;background:transparent;text-shadow:0 0 6px rgba(61,255,122,.28)}
+/* range rings + beam sit behind everything; scanlines sit on top but let clicks through */
+html[data-skin="radar"] body::before{content:"";position:fixed;z-index:-1;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;pointer-events:none;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(61,255,122,.0) 0deg,rgba(61,255,122,.0) 270deg,rgba(61,255,122,.13) 350deg,rgba(61,255,122,.32) 360deg),
+  repeating-radial-gradient(circle,transparent 0 11vmax,rgba(61,255,122,.12) 11vmax calc(11vmax + 1px));
+  animation:radar-sweep 9s linear infinite}
+html[data-skin="radar"] body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 180px rgba(0,0,0,.75)}
+@keyframes radar-sweep{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){html[data-skin="radar"] body::before{animation:none}}
+html[data-skin="radar"] :is(button,select,input,textarea){font-family:var(--mono)}
+html[data-skin="radar"] svg:not(.ico) text{font-family:var(--mono)!important}
+html[data-skin="radar"] ::selection{background:var(--accent);color:var(--accent-ink)}
+
+html[data-skin="radar"] button{background:rgba(4,19,10,.85);border:1px solid var(--line);border-radius:0;color:var(--text-2);text-transform:uppercase;letter-spacing:.1em;font-size:11px;padding:6px 11px}
+html[data-skin="radar"] button:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);text-shadow:none}
+html[data-skin="radar"] button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700;text-shadow:none}
+html[data-skin="radar"] button.primary:hover{filter:brightness(1.2)}
+html[data-skin="radar"] button.ghost{background:transparent;border-color:transparent}
+html[data-skin="radar"] :is(select,input[type=text],input[type=number],input[type=search],textarea){border-radius:0;background:#020d06;border-color:var(--line);color:var(--text)}
+html[data-skin="radar"] :is(button,select,input,summary):focus-visible{outline:1px solid var(--accent);outline-offset:2px;box-shadow:0 0 10px var(--accent)}
+
+/* slim control strip */
+html[data-skin="radar"] .topbar{background:rgba(2,10,5,.9);border-bottom:1px solid var(--accent);box-shadow:0 0 18px rgba(61,255,122,.25);padding:8px 20px;gap:18px}
+html[data-skin="radar"] .brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--accent);border-radius:50%;color:var(--accent);background:radial-gradient(circle,transparent 0 6px,rgba(61,255,122,.35) 7px,transparent 8px),repeating-radial-gradient(circle,transparent 0 5px,rgba(61,255,122,.3) 5px 6px);font-size:0}
+html[data-skin="radar"] .brand-mark::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);transform:translate(7px,-6px);animation:radar-blip 9s linear infinite}
+@keyframes radar-blip{0%,60%{opacity:.15}64%{opacity:1}100%{opacity:.15}}
+html[data-skin="radar"] .brand h1{font-size:13px;text-transform:uppercase;letter-spacing:.2em;color:var(--accent)}
+html[data-skin="radar"] .brand p{font-size:10px;letter-spacing:.05em;color:var(--text-3)}
+html[data-skin="radar"] .views{background:transparent;border-radius:0;padding:0;gap:2px}
+html[data-skin="radar"] .views button{border:1px solid transparent;border-radius:0;background:transparent}
+html[data-skin="radar"] .views button::before{content:"○ ";color:var(--text-3)}
+html[data-skin="radar"] .views button.on{background:transparent;border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(61,255,122,.35) inset;font-weight:700}
+html[data-skin="radar"] .views button.on::before{content:"◉ ";color:var(--accent)}
+html[data-skin="radar"] .menu{border-radius:0;background:#03110a;border:1px solid var(--accent)}
+html[data-skin="radar"] .menu button{border:0;text-transform:none;letter-spacing:0;font-size:12.5px}
+html[data-skin="radar"] .filters{background:transparent;border-bottom:1px dashed var(--line)}
+html[data-skin="radar"] .filters .f-lbl{color:var(--series-2);letter-spacing:.22em;font-size:10.5px}
+html[data-skin="radar"] .filters .f-lbl::before{content:"SQK ";color:var(--text-3)}
+html[data-skin="radar"] .xf{border-radius:0;background:transparent;border-color:var(--series-2);color:var(--series-2)}
+html[data-skin="radar"] :is(.pop,.tip){border-radius:0;background:#03110a;border:1px solid var(--accent);box-shadow:0 0 16px rgba(61,255,122,.25)}
+html[data-skin="radar"] .status{text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:var(--text-3)}
+
+/* bracketed data blocks */
+html[data-skin="radar"] .grid{gap:22px}
+html[data-skin="radar"] .card{position:relative;background:rgba(3,17,10,.8);border:1px solid var(--line);border-radius:0;box-shadow:inset 0 0 40px rgba(61,255,122,.05)}
+html[data-skin="radar"] .card::before,html[data-skin="radar"] .card::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--accent);pointer-events:none;filter:drop-shadow(0 0 4px var(--accent))}
+html[data-skin="radar"] .card::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+html[data-skin="radar"] .card::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+html[data-skin="radar"] .card-head h3{text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:var(--accent);font-weight:600}
+html[data-skin="radar"] .card-head h3::before{content:"TRK "; color:var(--text-3)}
+html[data-skin="radar"] .card-head p{font-size:10.5px;letter-spacing:.04em}
+html[data-skin="radar"] .card-tools button{border:0;background:transparent;padding:2px 6px}
+html[data-skin="radar"] .card-tools .card-menu{border-radius:0;background:#03110a;border:1px solid var(--accent)}
+html[data-skin="radar"] .legend i{height:6px;width:6px;border-radius:50%;box-shadow:0 0 6px currentColor}
+html[data-skin="radar"] .kpi .v{font-weight:600;font-size:32px;color:var(--accent);letter-spacing:.04em;text-shadow:0 0 14px rgba(61,255,122,.6);font-variant-numeric:tabular-nums}
+html[data-skin="radar"] .kpi .l{text-transform:uppercase;letter-spacing:.14em;font-size:10px;color:var(--text-3)}
+html[data-skin="radar"] table.t th{background:#03110a;color:var(--series-2);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px;border-bottom:1px solid var(--accent)}
+html[data-skin="radar"] table.t td{border-bottom:1px dotted var(--line)}
+html[data-skin="radar"] table.t tbody tr:hover td{background:rgba(61,255,122,.12)}
+html[data-skin="radar"] dialog{border-radius:0;background:#03110a;border:1px solid var(--accent);box-shadow:0 0 40px rgba(61,255,122,.3)}
+html[data-skin="radar"] dialog::backdrop{background:rgba(0,6,2,.8);backdrop-filter:none}
+html[data-skin="radar"] .builder-head h2{text-transform:uppercase;letter-spacing:.18em;font-size:13px;color:var(--accent)}
+html[data-skin="radar"] :is(.tile,.story,.rank,.face,.cat-row,.cat-sections,.ai-tier,.chip,.slot,.preview .card-body,.skin-card,.skin-sw){border-radius:0}
+html[data-skin="radar"] .tile{background:rgba(3,17,10,.8)}
+html[data-skin="radar"] :is(.eyebrow,.tag){text-transform:uppercase;letter-spacing:.18em}
+html[data-skin="radar"] :is(.page-head h2,.page h2){text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+html[data-skin="radar"] .cat-sections button.on{background:var(--accent);color:var(--accent-ink)}
+html[data-skin="radar"] a{color:var(--series-3)}
+html[data-skin="radar"] :is(code,pre){background:#010703;border:1px solid var(--line);border-radius:0;color:var(--series-1)}
+@media (max-width:900px){html[data-skin="radar"] .topbar{padding:8px 12px}html[data-skin="radar"] .views{overflow-x:auto;flex:1 1 100%}}
+html[data-skin="radar"] .card-tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);text-shadow:none}
