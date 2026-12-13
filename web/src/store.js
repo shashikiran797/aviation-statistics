@@ -24,3 +24,12 @@ export function decodeShare(hash) {
     return { dash: { id: "shared-" + Date.now(), name: o.n || "Shared dashboard", widgets: o.w || [] }, filters: o.f || {} };
   } catch { return null; }
 }
+
+/** A single chart as a link: #/chart/<payload>. The spec carries its filters; `x` is the view toggled on (table, 3D...). */
+export const encodeChart = (spec, title, view) => b64(JSON.stringify({ s: spec, ...(title ? { t: title } : {}), ...(view ? { x: view } : {}) }));
+export function decodeChart(payload) {
+  try {
+    const o = JSON.parse(unb64(payload));
+    return o && typeof o.s?.fact === "string" && typeof o.s === "object" ? { spec: o.s, title: o.t || "", view: o.x || null } : null;
+  } catch { return null; }
+}

@@ -24,6 +24,12 @@ export function effectiveFilters(catalog, spec) {
   return given.concat((fact.default_filters || []).filter((f) => !have.has(f.dim)));
 }
 
+/** The physical tables a fact's queries can touch: the fact plus its dimension tables. Lets a chart link open without every table. */
+export function tablesFor(catalog, factId) {
+  const fact = catalog.facts[factId];
+  return fact ? [...new Set([fact.table, ...Object.values(fact.joins).map(([, table]) => table)])] : null;
+}
+
 export function compileSpec(catalog, spec) {
   if (!(spec.fact in catalog.facts)) throw new SpecError(`unknown fact ${spec.fact}`);
   const fact = catalog.facts[spec.fact];

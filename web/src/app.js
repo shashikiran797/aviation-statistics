@@ -1,8 +1,8 @@
-import { compileSpec, SpecError } from "./spec.js";
+import { compileSpec, tablesFor, SpecError } from "./spec.js";
 import { openDb } from "./db.js";
 import { renderWidget, autoTitle, label, toCsv, chooseViz, canSplit, hideTip } from "./charts.js";
 import { STARTERS } from "./starter.js";
-import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare } from "./store.js";
+import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare, encodeChart, decodeChart } from "./store.js";
 import * as AI from "./ai.js";
 import { initCatalog } from "./catalog.js";
 import { hasPicture, widgetImage } from "./image.js";
@@ -30,7 +30,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const FILTER_DIMS = ["fy", "segment", "airline_type", "airline", "carrier_origin", "carrier", "direction", "country", "origin", "destination", "route", "aircraft_type", "staff_category", "finance_side"];
 
-const S = { catalog: null, db: null, base: "", dashboards: [], current: null, filters: {}, cache: new Map(), view: new Map(), draft: null, draftIdx: null, meta: null };
+const S = { ready: Promise.resolve(), catalog: null, db: null, base: "", dashboards: [], current: null, filters: {}, cache: new Map(), view: new Map(), draft: null, draftIdx: null, meta: null };
 
 // ---------- boot
 async function boot() {
@@ -42,12 +42,21 @@ async function boot() {
   S.catalog = await (await fetch(`${S.base}/catalog.json`)).json();
   window.splash?.stage(2);
   $("#data-meta").textContent = "Opening local query engine…";
-  S.db = await openDb(S.base, Object.keys(S.catalog.tables));
-  const n = (await S.db.query("SELECT count(*) AS n, min(period) AS a, max(period) AS b FROM fact_airline_monthly JOIN dim_period USING(period_key)")).rows[0];
-  const fys = S.catalog.dimensions.fy.values;
-  const mon = (v) => new Date(v).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-  S.meta = { rows: n.n, from: fys[0], to: fys.at(-1), version: latest.version, built: latest.built_at, first: mon(n.a), last: mon(n.b) };
-  $("#data-meta").textContent = `DGCA air traffic statistics · ${S.meta.first} – ${S.meta.last} (latest months provisional) · ${n.n.toLocaleString()} rows · queried locally in your browser`;
+  const all = Object.keys(S.catalog.tables);
+  // A chart link only needs its own fact and dimensions: open with those, then attach the rest in the background.
+  const linked = /^#\/chart\/([^/]+)/.exec(location.hash);
+  const only = linked && tablesFor(S.catalog, decodeChart(decodeURIComponent(linked[1]))?.spec.fact);
+  S.db = await openDb(S.base, only || all);
+  const loadMeta = async () => {
+    const n = (await S.db.query("SELECT count(*) AS n, min(period) AS a, max(period) AS b FROM fact_airline_monthly JOIN dim_period USING(period_key)")).rows[0];
+    const fys = S.catalog.dimensions.fy.values;
+    const mon = (v) => new Date(v).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+    S.meta = { rows: n.n, from: fys[0], to: fys.at(-1), version: latest.version, built: latest.built_at, first: mon(n.a), last: mon(n.b) };
+    $("#data-meta").textContent = `DGCA air traffic statistics · ${S.meta.first} – ${S.meta.last} (latest months provisional) · ${n.n.toLocaleString()} rows · queried locally in your browser`;
+  };
+  S.ready = only ? S.db.attach(all).then(loadMeta) : loadMeta();
+  if (!only) await S.ready;
+  else S.ready.catch((e) => console.warn("background data load failed", e));
   window.splash?.stage(3);
   S.shown = "dash";
   S.dashboards = [...STARTERS, ...loadSaved()];
@@ -61,6 +70,7 @@ async function boot() {
   if (parsePath(location.hash)) await showPage();
   else await renderDashboard();
   window.splash?.done();
+  await S.ready;
   await initCatalog({ db: S.db, base: S.base, catalog: S.catalog, openTable });
   window.__dgca = { query: (sql) => S.db.query(sql), state: S, libs: libSource };  // test/debug hook
   document.body.dataset.ready = "1";
@@ -161,8 +171,8 @@ function editable() {
 }
 const persist = () => saveAll(S.dashboards.filter((d) => !d.starter && !String(d.id).startsWith("shared-")));
 
-async function runSpec(spec) {
-  const full = specWithGlobals(spec);
+async function runSpec(spec, globals = true) {
+  const full = globals ? specWithGlobals(spec) : spec;
   const sql = compileSpec(S.catalog, full);
   if (!S.cache.has(sql)) {
     const t0 = performance.now();
@@ -193,20 +203,22 @@ const closeMenus = () => { for (const m of document.querySelectorAll(".card-menu
 const save = (blob, name) => { const a = el("a", { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
 
 /** The active filters in words, for pictures and videos that leave the app. */
-const filterWords = (spec) => specWithGlobals(spec).filters.filter((f) => f.values?.length && f.op !== "between")
+const filterWords = (spec, globals = true) => (globals ? specWithGlobals(spec) : spec).filters.filter((f) => f.values?.length && f.op !== "between")
   .map((f) => `${S.catalog.dimensions[f.dim].label}${f.op === "not_in" ? " not" : ""}: ${f.values.length > 3 ? `${f.values.length} selected` : f.values.join(", ")}`);
 
-async function saveImage(w, body) {
+async function saveImage(w, body, globals = true) {
   const title = w.title || autoTitle(w.spec, S.catalog);
-  const canvas = await widgetImage(body, { title, lines: [body.querySelector("canvas")?.dataset.caption, filterWords(w.spec).join(" · ")], source: "Source: DGCA India air transport statistics" });
+  const canvas = await widgetImage(body, { title, lines: [body.querySelector("canvas")?.dataset.caption, filterWords(w.spec, globals).join(" · ")], source: "Source: DGCA India air transport statistics" });
   save(await new Promise((done) => canvas.toBlob(done, "image/png")), `${slug(title)}.png`);
 }
 
 async function renderDashboard() {
   hideTip();
+  const gen = (S.gen = (S.gen || 0) + 1);
+  await S.ready;                                                           // a chart link opens before the other tables are attached
+  if (gen !== S.gen) return;
   const d = dash();
   const grid = $("#grid");
-  const gen = (S.gen = (S.gen || 0) + 1);
   const t0 = performance.now();
   grid.replaceChildren();
   if (!d.widgets.some((w) => w.id === S.full)) S.full = null;
@@ -240,6 +252,7 @@ async function renderDashboard() {
     const picture = item("Download image", () => saveImage(w, body).catch((e) => { console.warn(e); $("#status").textContent = `The image could not be made: ${e.message}`; }));
     item("Download CSV", async () => { const r = await runSpec(w.spec); save(new Blob([toCsv(r.cols, r.rows)], { type: "text/csv" }), `${slug(name)}.csv`); });
     item("View SQL", async () => { const r = await runSpec(w.spec); openModal("SQL for “" + (w.title || autoTitle(w.spec, S.catalog)) + "”", el("div", {}, el("p", { className: "hint", textContent: "Generated from the chart spec – read-only. Global filters are included." }), el("pre", { textContent: r.sql }), el("details", {}, el("summary", { textContent: "Chart spec (JSON)" }), el("pre", { textContent: JSON.stringify(w.spec, null, 2) })))); });
+    item("Copy chart link", () => copyChartLink(w, S.view.has(w.id) ? S.view.get(w.id) ?? "flat" : null));
     item("Edit widget", () => openBuilder(i));
     item("Remove widget", () => { const e = editable(); e.widgets = e.widgets.filter((x) => x.id !== w.id); persist(); renderDashboard(); });
     grid.append(card);
@@ -261,6 +274,42 @@ async function renderDashboard() {
   markFull();
   await Promise.all(cards);
   if (gen === S.gen) $("#status").textContent = `${d.widgets.length} widgets rendered in ${(performance.now() - t0).toFixed(0)} ms by DuckDB-WASM in your browser.`;
+}
+
+/** The link to one chart: its spec with today's global filters baked in, so it shows what is on screen. */
+async function copyChartLink(w, view) {
+  const url = `${location.origin}${location.pathname}${location.search}#/chart/${encodeChart(specWithGlobals(w.spec), w.title, view)}`;
+  try { await navigator.clipboard.writeText(url); $("#status").textContent = "Chart link copied – it holds just this chart's spec; the data is fetched when it opens."; } catch { prompt("Copy this link", url); }
+}
+
+/** #/chart/<payload>: one chart on its own page, drawn from the spec in the address. */
+async function chartPage(ctx, box, [payload]) {
+  const c = decodeChart(payload || "");
+  if (!c) throw new Error("This chart link is damaged or incomplete.");
+  const { spec } = c, name = c.title || autoTitle(spec, S.catalog);
+  const r = await runSpec(spec, false);
+  const w = { id: "linked", title: name, spec };
+  const own = chooseViz(spec, S.catalog);
+  const force = c.view === "flat" ? null : c.view || (startsIn3d(w, own) && own !== "bar3d" ? "bar3d" : null);
+  const body = el("div", { className: "card-body" });
+  const tools = el("div", { className: "card-tools" });
+  const mk = (text, title, fn) => { const b = el("button", { textContent: text, title, ariaLabel: title }); b.onclick = fn; tools.append(b); };
+  const words = filterWords(spec, false);
+  const sub = el("p", { textContent: `${r.rows.length} row${r.rows.length === 1 ? "" : "s"}${words.length ? " · " + words.join(" · ") : ""}` });
+  mk("Copy link", "Copy a link to this chart", () => navigator.clipboard.writeText(location.href).then(() => ($("#status").textContent = "Chart link copied."), () => prompt("Copy this link", location.href)));
+  mk("Image", "Download image", () => saveImage(w, body, false).catch((e) => ($("#status").textContent = `The image could not be made: ${e.message}`)));
+  mk("CSV", "Download CSV", () => save(new Blob([toCsv(r.cols, r.rows)], { type: "text/csv" }), `${slug(name)}.csv`));
+  mk("Edit", "Open in the dashboard builder", () => {
+    const d = { id: "u" + Date.now(), name, widgets: [{ id: "w" + Date.now(), title: c.title, spec: structuredClone(spec), w: 12, ...(c.view === "flat" ? { flat: true } : {}) }] };
+    S.dashboards.push(d); S.current = d.id; persist(); renderDashSelect(); renderFilters();
+    history.pushState(null, "", location.pathname + location.search);
+    leaving.splice(0).forEach((fn) => fn()); document.title = TITLE; showView("dash");
+    renderDashboard().then(() => openBuilder(0));
+  });
+  box.append(el("article", { className: "card page-card" }, el("div", { className: "card-head" }, el("div", {}, el("h3", { textContent: name }), sub), tools), body),
+    el("p", { className: "hint" }, "A shared chart: ", el("a", { href: "#", textContent: "see all dashboards", onclick: (e) => { e.preventDefault(); $("#v-dash").click(); } }), " · data from DGCA India air transport statistics."));
+  ctx.later(() => renderWidget(body, { room: 0, spec, cols: r.cols, rows: r.rows, catalog: S.catalog, force, timeline: async ({ sort, limit, top, viz, ...sp }) => (await runSpec({ ...sp, dimensions: [...sp.dimensions, "period"] }, false)).rows }));
+  return name;
 }
 
 async function openChartVideo(w) {
@@ -452,7 +501,7 @@ function tableFrom(cols, rows) {
 }
 
 // ---------- pages outside the dashboards
-const PAGES = { look: lookPage, new: changesPage, stories: storiesPage, compare: comparePage, quiz: quizPage };
+const PAGES = { chart: chartPage, look: lookPage, new: changesPage, stories: storiesPage, compare: comparePage, quiz: quizPage };
 let facts = null, leaving = [];
 const onlyDash = ["dash-select", "btn-new", "btn-ai", "btn-share"];
 
@@ -472,6 +521,7 @@ async function showPage(keepScroll = false) {
   leaving.splice(0).forEach((fn) => fn());
   hideTip();
   const gen = (S.gen = (S.gen || 0) + 1);                                 // also stops a dashboard that is still drawing
+  if (name !== "chart") { await S.ready; if (gen !== S.gen) return; }       // a chart link opens before the other tables are attached
   if (!PAGES[name]) { showView("dash"); document.title = TITLE; return renderDashboard(); }
   showView(name);
   const host = $("#view-page"), box = el("div", { className: `page page-${name}` }), queue = [];

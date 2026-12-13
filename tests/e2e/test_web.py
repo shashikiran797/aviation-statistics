@@ -1566,3 +1566,39 @@ def test_theme_picker_switches_and_remembers(page):
     page.click(".skin-card:has-text('Classic')")
     page.wait_for_function("document.documentElement.dataset.skin === 'classic'")
     assert page.evaluate("!document.getElementById('skin-css')") and page.is_visible("#btn-theme")
+
+
+def test_chart_link_opens_one_chart_and_loads_only_its_own_tables_first(browser):
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, permissions=["clipboard-read", "clipboard-write"])
+    pg = ctx.new_page()
+    boot(pg)
+    wid = pg.locator("#grid .card").first.get_attribute("id")[2:]
+    menu(pg, wid, "Copy chart link")
+    link = pg.evaluate("navigator.clipboard.readText()")
+    assert "#/chart/" in link
+    ctx.close()
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
+    p2 = ctx.new_page()
+    errors, seen = [], []
+    p2.on("pageerror", lambda e: errors.append(str(e)))
+    p2.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    p2.on("request", lambda r: ".parquet" in r.url and seen.append(r.url.rsplit("/", 1)[1].split("?")[0]))
+    p2.goto(link)
+    p2.wait_for_selector(".page-chart .card-body svg, .page-chart .card-body canvas, .page-chart .card-body table, .page-chart .card-body .kpi", timeout=60000)
+    assert p2.locator(".page-chart .card").count() == 1
+    first_batch = set(seen)
+    assert "fact_airline_monthly.parquet" in first_batch
+    p2.wait_for_selector("body[data-ready='1']", timeout=90000)   # the rest attaches in the background, then the app is whole
+    p2.click("#v-dash")
+    p2.wait_for_selector("#grid .card")
+    assert p2.locator("#grid .card").count() == 5
+    assert not errors, errors
+    ctx.close()
+
+
+def test_damaged_chart_link_shows_a_message_not_a_crash(page):
+    page.goto(URL + "#/chart/not-a-chart")
+    page.reload()
+    page.wait_for_selector("body[data-ready='1']", timeout=60000)
+    assert "damaged" in page.inner_text("#view-page")

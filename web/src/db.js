@@ -11,13 +11,21 @@ export async function openDb(baseUrl, tables) {
   const conn = await db.connect();
   // Parquet support is a DuckDB extension that is otherwise downloaded from extensions.duckdb.org at runtime
   if (bundle.vendored) await conn.query(`SET custom_extension_repository = '${bundle.extensionRepo}'`);
-  for (const t of tables) {
-    const file = `${t}.parquet`;
-    await db.registerFileURL(file, new URL(`${baseUrl}/${file}`, location.href).href, duckdb.DuckDBDataProtocol.HTTP, false);
-    await conn.query(`CREATE VIEW ${t} AS SELECT * FROM parquet_scan('${file}')`);
-  }
+  const viewed = new Set();
+  const attach = async (names) => {
+    for (const t of names) {
+      if (viewed.has(t)) continue;
+      viewed.add(t);
+      const file = `${t}.parquet`;
+      await db.registerFileURL(file, new URL(`${baseUrl}/${file}`, location.href).href, duckdb.DuckDBDataProtocol.HTTP, false);
+      await conn.query(`CREATE VIEW ${t} AS SELECT * FROM parquet_scan('${file}')`);
+    }
+  };
+  await attach(tables);
   const registered = new Set(tables.map((t) => `${t}.parquet`));
   return {
+    /** Create views for more tables later (a chart link opens with only its own star schema). */
+    attach,
     /** Register another parquet file lazily (fetched by range requests only when queried). */
     async register(file) {
       if (registered.has(file)) return;
