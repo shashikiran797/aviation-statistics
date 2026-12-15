@@ -42,6 +42,7 @@
    ],
    "measures": [
     "pax",
+    "pax_growth",
     "departures",
     "pax_load_factor",
     "pax_per_departure",
@@ -5648,6 +5649,14 @@
    "additive": true,
    "format": "compact"
   },
+  "pax_growth": {
+   "label": "Passenger growth on a year earlier",
+   "expr": "100.0 * (SUM(CASE WHEN f.pax > 0 AND f.pax_prev_year > 0 THEN f.pax END) / NULLIF(SUM(CASE WHEN f.pax > 0 AND f.pax_prev_year > 0 THEN f.pax_prev_year END), 0) - 1)",
+   "unit": "%",
+   "additive": false,
+   "format": "percent",
+   "description": "Compares each month with the same month a year before, and only months where the airline flew in both. Blank for an airline's first year."
+  },
   "pax_load_factor": {
    "label": "Passenger load factor",
    "expr": "100.0 * SUM(f.pax_km_million) / NULLIF(SUM(f.ask_million), 0)",
@@ -5783,7 +5792,7 @@
   }
  ],
  "dashboards": [],
- "version": "c9b826110c",
+ "version": "f270b40636",
  "tables": {
   "fact_airline_monthly": [
    "airline_key",
@@ -5801,7 +5810,8 @@
    "tkm_total_million",
    "atk_million",
    "provisional",
-   "source_sha"
+   "source_sha",
+   "pax_prev_year"
   ],
   "dim_airline": [
    "airline_key",

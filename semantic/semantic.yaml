@@ -16,7 +16,7 @@ facts:
     default_filters:
       - {dim: airline_type, op: in, values: [Airline]}
     dimensions: [airline, airline_type, fy, quarter, month, period, segment]
-    measures: [pax, departures, pax_load_factor, pax_per_departure, pax_km, ask, hours, kms, cargo_t, tkm_total, atk, weight_load_factor]
+    measures: [pax, pax_growth, departures, pax_load_factor, pax_per_departure, pax_km, ask, hours, kms, cargo_t, tkm_total, atk, weight_load_factor]
 
   route_monthly:
     label: Domestic routes (city pairs)
@@ -210,6 +210,7 @@ measures:
   cargo_t:           {label: Cargo carried (tonnes), expr: "SUM(f.cargo_t)", unit: tonnes, additive: true, format: compact}
   tkm_total:         {label: Tonne-km performed (million), expr: "SUM(f.tkm_total_million)", unit: "million tonne-km", additive: true, format: compact}
   atk:               {label: Available tonne-km (million), expr: "SUM(f.atk_million)", unit: "million tonne-km", additive: true, format: compact}
+  pax_growth:        {label: Passenger growth on a year earlier, expr: "100.0 * (SUM(CASE WHEN f.pax > 0 AND f.pax_prev_year > 0 THEN f.pax END) / NULLIF(SUM(CASE WHEN f.pax > 0 AND f.pax_prev_year > 0 THEN f.pax_prev_year END), 0) - 1)", unit: "%", additive: false, format: percent, description: "Compares each month with the same month a year before, and only months where the airline flew in both. Blank for an airline's first year."}
   pax_load_factor:   {label: Passenger load factor, expr: "100.0 * SUM(f.pax_km_million) / NULLIF(SUM(f.ask_million), 0)", unit: "%", additive: false, format: percent, description: "Passenger-km / available seat-km. Recomputed from sums, never averaged."}
   weight_load_factor: {label: Weight load factor, expr: "100.0 * SUM(f.tkm_total_million) / NULLIF(SUM(f.atk_million), 0)", unit: "%", additive: false, format: percent}
   pax_per_departure: {label: Passengers per departure, expr: "SUM(f.pax) * 1.0 / NULLIF(SUM(f.departures), 0)", unit: passengers, additive: false, format: number}

@@ -243,3 +243,6 @@ html[data-modes="none"] #btn-theme{display:none}
 .skin-card b{font-size:14px}.skin-card span{color:var(--text-3);font-size:12px;text-transform:none;letter-spacing:0;font-weight:400}
 .skin-sw{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}.skin-sw i{flex:1}.skin-sw i:first-child{flex:2}
 .skins+.hint{margin-top:14px}
+.quad-bar{display:flex;gap:6px;margin:4px 0 6px}
+.quad-bar button{padding:3px 10px;border:1px solid var(--border,var(--grid));border-radius:999px;background:transparent;color:var(--text);font-size:12px;cursor:pointer}
+.quad-bar button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}

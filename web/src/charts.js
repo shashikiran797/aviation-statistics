@@ -3,6 +3,7 @@ import { Plot } from "./libs.js";
 import { fmt, fmtFull, monthLabel, toDate } from "./format.js";
 import { canMap, renderMap } from "./map3d.js";
 import { canBlocks, canSurface, renderBlocks } from "./blocks3d.js";
+import { canQuadrant, renderQuadrant } from "./quadrant.js";
 import { innerWidthOf } from "./camera3d.js";
 import { monthsBetween } from "./race.js";
 
@@ -35,7 +36,7 @@ export function label(catalog, id) {
 export function chooseViz(spec, catalog) {
   const dims = spec.dimensions || [];
   if (!dims.length) return "kpi";
-  const fits = { map3d: canMap, bar3d: canBlocks, surface3d: canSurface, multiples: (s) => canSplit(s, catalog) }[spec.viz];
+  const fits = { map3d: canMap, bar3d: canBlocks, surface3d: canSurface, quadrant: canQuadrant, multiples: (s) => canSplit(s, catalog) }[spec.viz];
   const v = spec.viz && spec.viz !== "auto" && (!fits || fits(spec)) ? spec.viz : null;
   if (v === "table") return "table";
   if (v === "heatmap") return dims.length >= 2 ? "heatmap" : "bar";
@@ -360,6 +361,7 @@ export function renderWidget(host, { spec, cols, rows, catalog, onPick, force, t
   if (!rows.length) { host.append(el("div", "empty", "No rows match these filters.")); return viz; }
   if (viz === "kpi") { host.append(kpis(rows, spec, catalog)); return viz; }
   if (viz === "table" || !spec.measures.length) { host.append(tableView(cols, rows, catalog)); return "table"; }
+  if (viz === "quadrant") { renderQuadrant(host, { spec, rows, catalog, onPick, showTip, hideTip, room }); return viz; }
   if (viz === "multiples") { multiples(host, { spec, rows, catalog }); return viz; }
   if (viz === "bar3d" || viz === "surface3d") { renderBlocks(host, { spec, rows, catalog, onPick, showTip, hideTip, room }); return viz; }
   if (viz === "map3d") { renderMap(host, { spec, rows, catalog, onPick, showTip, hideTip, timeline, room }); return viz; }

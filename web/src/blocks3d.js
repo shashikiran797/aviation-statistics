@@ -10,7 +10,7 @@ export const canBlocks = (spec) => (spec.dimensions || []).length === 2 && !!spe
 
 /** Is this chart drawn as 3D blocks until the reader switches it off? Yes for every two-dimension chart, except tables, other 3D
  *  shapes, load factors (nearly all around 80%, so the blocks would look alike), and charts whose flat type was picked in the builder (`flat`). `own` is the chart type the spec asks for. */
-export const startsIn3d = (widget, own) => canBlocks(widget.spec) && !widget.flat && !/load_factor$/.test(widget.spec.measures[0]) && !["table", "surface3d", "map3d"].includes(own);
+export const startsIn3d = (widget, own) => canBlocks(widget.spec) && !widget.flat && !/load_factor$/.test(widget.spec.measures[0]) && !["table", "surface3d", "map3d", "quadrant"].includes(own);
 
 /** A surface joins neighbours, so both directions must be a real sequence and every pair must exist: month x fiscal year. */
 export const canSurface = (spec) => canBlocks(spec) && ["fy", "month"].every((d) => spec.dimensions.includes(d));

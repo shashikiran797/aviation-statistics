@@ -192,6 +192,9 @@ def build(man: pd.DataFrame) -> dict:
         "provisional": d.provisional.astype(bool).values,
         "source_sha": d.file_sha256.str[:12].values,
     }).sort_values(["period_key", "airline_key", "segment_key"]).reset_index(drop=True)
+    # the same airline, segment and calendar month a year earlier (blank when it did not report): year-on-year growth compares like with like
+    prev = fact[["airline_key", "segment_key", "period_key", "pax"]].assign(period_key=lambda x: x.period_key + 100).rename(columns={"pax": "pax_prev_year"})
+    fact = fact.merge(prev, on=["airline_key", "segment_key", "period_key"], how="left", validate="one_to_one")
 
     yearly = yearly_pub.build(set(man[man.parse_status == "ok"].content_sha256), set(dim_period.period_key), set(dim_airline.airline_key), fact)
     if yearly is not None:

@@ -41,6 +41,13 @@ export const STARTERS = [
     ],
   },
   {
+    id: "quadrants", name: "Who stands where", starter: true, widgets: [
+      w("qd-airlines", "Airlines: load factor vs passenger growth, domestic, 2024-25 (dot size = passengers)", { dimensions: ["airline"], measures: ["pax_load_factor", "pax_growth", "pax"], filters: [{ dim: "segment", op: "in", values: ["Domestic"] }, { dim: "fy", op: "in", values: ["2024-25"] }], viz: "quadrant" }, 12),
+      y("qd-efficiency", "Airlines: passengers per aircraft vs staff per aircraft, 2024-25", { dimensions: ["airline"], measures: ["pax_per_aircraft", "staff_per_aircraft", "aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], viz: "quadrant" }, 12),
+      r("qd-routes", "Routes: passengers vs freight, 2024-25, top 40 routes", { dimensions: ["route"], measures: ["route_pax", "route_freight_t"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], top: { dim: "route", measure: "route_pax", n: 40 }, viz: "quadrant" }, 12),
+    ],
+  },
+  {
     id: "business", name: "Fleet, staff & money", starter: true, widgets: [
       y("bz-profit", "Net profit or loss by airline (₹ crore)", { dimensions: ["fy", "airline"], measures: ["fin_net"], top: { dim: "airline", measure: "fin_revenue", n: 8 }, viz: "heatmap" }, 12),
       y("bz-aircraft", "Aircraft by airline, 31 March", { dimensions: ["fy", "airline"], measures: ["aircraft"], top: { dim: "airline", measure: "aircraft", n: 8 }, viz: "bar" }),
