@@ -6,6 +6,7 @@ const ik = (id, title, spec, size = 6) => w(id, title, spec, size, "intl_country
 const ip = (id, title, spec, size = 6) => w(id, title, spec, size, "intl_citypair_quarterly");
 
 const y = (id, title, spec, size = 6) => w(id, title, spec, size, "airline_yearly");
+const f = (id, title, spec, size = 6) => w(id, title, spec, size, "fleet_yearly");
 
 export const STARTERS = [
   {
@@ -57,6 +58,17 @@ export const STARTERS = [
       w("bz-staff", "Employees by job", { dimensions: ["fy", "staff_category"], measures: ["employees"], viz: "bar" }, 6, "staff_yearly"),
       y("bz-unit", "Revenue and cost per seat-km, all airlines (₹)", { dimensions: ["fy"], measures: ["revenue_per_ask", "cost_per_ask"], viz: "line" }, 12),
       y("bz-table", "Airline by airline, latest year", { dimensions: ["airline"], measures: ["aircraft", "staff", "fin_revenue", "fin_net", "fin_margin", "pax_per_aircraft", "pax_per_employee", "staff_per_aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], sort: { by: "fin_revenue", dir: "desc" }, viz: "table" }, 12),
+    ],
+  },
+  {
+    id: "fleet", name: "Fleet by airline", starter: true, widgets: [
+      f("fl-kpi", "Fleet at a glance (selected filters)", { measures: ["fleet_aircraft", "fleet_acquired", "fleet_disposed", "hours_per_day"] }, 12),
+      f("fl-mix", "Fleet mix: aircraft type by airline, latest year", { dimensions: ["airline", "aircraft_type"], measures: ["fleet_aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], top: { dim: "airline", measure: "fleet_aircraft", n: 10 }, viz: "bar" }, 12),
+      f("fl-growth", "Fleet growth by airline, 31 March", { dimensions: ["fy", "airline"], measures: ["fleet_aircraft"], top: { dim: "airline", measure: "fleet_aircraft", n: 6 }, viz: "line" }),
+      f("fl-heat", "Aircraft type × airline, latest year", { dimensions: ["airline", "aircraft_type"], measures: ["fleet_aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], top: { dim: "airline", measure: "fleet_aircraft", n: 10 }, viz: "heatmap" }),
+      f("fl-churn", "Aircraft acquired and disposed of, all airlines", { dimensions: ["fy"], measures: ["fleet_acquired", "fleet_disposed"], viz: "bar" }),
+      f("fl-hours", "Flying hours per aircraft per day, by airline", { dimensions: ["fy", "airline"], measures: ["hours_per_day"], top: { dim: "airline", measure: "fleet_aircraft", n: 6 }, viz: "line" }),
+      f("fl-table", "Airline by aircraft type, latest year", { dimensions: ["airline", "aircraft_model"], measures: ["fleet_aircraft", "fleet_acquired", "fleet_disposed", "fleet_departures", "fleet_hours", "hours_per_day"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], sort: { by: "fleet_aircraft", dir: "desc" }, viz: "table" }, 12),
     ],
   },
   {
