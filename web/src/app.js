@@ -17,6 +17,7 @@ import { parsePath, path } from "./pages.js";
 import { lookPage } from "./profile.js";
 import { changesPage } from "./changes.js";
 import { storiesPage } from "./stories.js";
+import { newsPage } from "./news.js";
 import { comparePage } from "./compare.js";
 import { quizPage } from "./quiz.js";
 
@@ -502,7 +503,7 @@ function tableFrom(cols, rows) {
 }
 
 // ---------- pages outside the dashboards
-const PAGES = { chart: chartPage, look: lookPage, new: changesPage, stories: storiesPage, compare: comparePage, quiz: quizPage };
+const PAGES = { chart: chartPage, look: lookPage, new: changesPage, news: newsPage, stories: storiesPage, compare: comparePage, quiz: quizPage };
 let facts = null, leaving = [];
 const onlyDash = ["dash-select", "btn-new", "btn-ai", "btn-share"];
 

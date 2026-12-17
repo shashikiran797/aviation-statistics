@@ -1602,3 +1602,42 @@ def test_damaged_chart_link_shows_a_message_not_a_crash(page):
     page.reload()
     page.wait_for_selector("body[data-ready='1']", timeout=60000)
     assert "damaged" in page.inner_text("#view-page")
+
+
+# ---- news ----
+def test_news_page_filters_tags_and_links(page):
+    manifest = json.loads((ROOT / "web/data/news/manifest.json").read_text())
+    page.click("#v-news")
+    page.wait_for_selector(".news-item")
+    assert page.locator(".news-item").count() == manifest["total"]                    # few enough to show all on one page
+    assert "stor" in page.locator(".page-news .hint").last.inner_text()
+    first = page.locator(".news-item h3 a").first
+    assert first.get_attribute("target") == "_blank" and "noopener" in first.get_attribute("rel")
+    topic, n = next((t, e["n"]) for t, e in manifest["topics"].items())
+    page.locator(".news-topics a.chip", has_text=manifest["topics"][topic]["label"]).first.click()
+    page.wait_for_function(f"document.querySelectorAll('.news-item').length === {n}")
+    assert page.url.endswith(f"#/news/topic/{topic}")
+    page.fill(".page-news input[type=search]", "zzzz-nothing")
+    expect(page.locator(".page-news .empty")).to_contain_text("No stories match")
+    page.fill(".page-news input[type=search]", "")
+    # a tag on an article opens that tag; an airline's tag also offers its statistics
+    airline = next(a for a, e in manifest["airlines"].items() if e["look"] == "airline")
+    page.evaluate(f"location.hash = '#/news/airline/{quote(airline)}'")
+    page.wait_for_selector(".news-item")
+    assert page.locator(".news-item").count() == manifest["airlines"][airline]["n"]
+    expect(page.locator(".page-head a", has_text="in the statistics")).to_be_visible()
+    page.evaluate("location.hash = '#/news'")
+    page.wait_for_selector(".news-item")
+    page.screenshot(path=str(SHOTS / "55-news.png"))
+
+
+def test_city_page_shows_news_about_it(page):
+    manifest = json.loads((ROOT / "web/data/news/manifest.json").read_text())
+    city = max(manifest["cities"], key=lambda c: manifest["cities"][c]["n"])
+    page.evaluate(f"location.hash = '#/look/city/{quote(city)}'")
+    card = page.locator(".card", has=page.locator("h3", has_text="In the news"))
+    expect(card).to_be_visible()
+    expect(card).to_contain_text(f"{manifest['cities'][city]['n']} ")
+    card.locator("a", has_text="Open in News").or_(card.locator("a", has_text="stories")).first.click()
+    page.wait_for_selector(".news-item")
+    assert page.url.endswith(f"#/news/city/{quote(city)}")

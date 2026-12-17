@@ -26,6 +26,19 @@ let you slice the same fact both ways.
 ![Routes, dark](screenshots/22-routes-dark.png)
 ![Routes, mobile](screenshots/23-routes-mobile.png)
 
+### News
+Headlines about Indian aviation, each with a short summary of our own and a link to the original, tagged by **topic, airline, airport and city**.
+Filter by topic chip, airline, airport or city, or search the text; every filter has its own link (`#/news/airline/IndiGo`, `#/news/airport/DEL`,
+`#/news/topic/safety`). City and airline look-up pages show an "In the news" card, and `data/news/feed.xml` is an Atom feed.
+
+![News](screenshots/55-news.png)
+
+The content is produced locally by the **news-curator** agent (`.claude/agents/news-curator.md`; run `make news` or `/news-update`, e.g. daily):
+`python -m dgca_stats.news fetch` pulls RSS feeds and Google News searches (`news/sources.yaml`) into candidates; the agent picks the relevant stories,
+reads them, writes an own-words summary and tags from the controlled vocabulary `news/vocab.yaml`; `news add` validates and appends to
+`news/articles/<year>.jsonl` (the record); `news build` writes `web/data/news/`; the agent then commits those paths only and pushes `main`, which deploys the site.
+It never runs in CI. Only headline, source, date, link and a short summary are stored, never article text.
+
 ### Full screen, pictures, CSV
 Every widget has a full-screen button (Esc to leave) and a **⋯** menu: download image (PNG with title, filters and source; charts only),
 download CSV, view SQL, edit, remove.

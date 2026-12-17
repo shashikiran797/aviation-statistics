@@ -1,0 +1,22 @@
+# Where `dgca_stats.news fetch` looks for candidate stories. The agent may also search the web, but these are the baseline.
+# Verified reachable from the dev machine, Dec 2026. A feed that fails is reported and skipped, never fatal.
+feeds:
+  - {id: pib,        name: PIB (Ministry of Civil Aviation), url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3", filter: true}
+  - {id: toi,        name: Times of India,                    url: "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", filter: true}
+  - {id: et,         name: Economic Times,                    url: "https://economictimes.indiatimes.com/industry/transportation/airlines-/-aviation/rssfeeds/13352306.cms"}
+  - {id: mint,       name: Mint,                              url: "https://www.livemint.com/rss/industry", filter: true}
+  - {id: bline,      name: BusinessLine,                      url: "https://www.thehindubusinessline.com/companies/feeder/default.rss", filter: true}
+  - {id: bline_log,  name: BusinessLine,                      url: "https://www.thehindubusinessline.com/economy/logistics/feeder/default.rss", filter: true}
+  - {id: ndtvprofit, name: NDTV Profit,                       url: "https://feeds.feedburner.com/ndtvprofit-latest", filter: true}
+  - {id: ht,         name: Hindustan Times,                   url: "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml", filter: true}
+# Google News RSS search: breadth across hundreds of publishers. Links are redirects; the publisher comes from the <source> tag.
+searches:
+  - "India airlines when:3d"
+  - "DGCA when:3d"
+  - "IndiGo OR \"Air India\" OR Akasa OR SpiceJet when:3d"
+  - "India airport terminal OR runway OR AAI when:3d"
+  - "Ministry of Civil Aviation India when:3d"
+  - "India flights cancelled OR delayed OR diverted when:3d"
+  - "India aircraft order OR fleet OR lease when:3d"
+# Feeds marked `filter: true` are general business feeds: keep only items whose title or snippet matches this.
+keywords: "airline|airport|aviation|aircraft|flight|DGCA|IndiGo|Air India|Akasa|SpiceJet|Vistara|\\bAAI\\b|pilot|runway|passenger traffic|air traffic|civil aviation|Boeing|Airbus|helicopter|drone"

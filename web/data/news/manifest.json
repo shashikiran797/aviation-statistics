@@ -1,0 +1,142 @@
+{
+ "updated": "2026-12-17T18:42:02+00:00",
+ "total": 17,
+ "years": {
+  "2026": 17
+ },
+ "topics": {
+  "airports": {
+   "label": "Airports",
+   "about": "Terminals, runways, new airports, privatisation, airport operators",
+   "n": 2
+  },
+  "corporate": {
+   "label": "Corporate",
+   "about": "Mergers, ownership, leadership changes, partnerships",
+   "n": 2
+  },
+  "disruption": {
+   "label": "Disruptions",
+   "about": "Delays, cancellations, fog, strikes, outages, airspace closures",
+   "n": 5
+  },
+  "fares": {
+   "label": "Fares",
+   "about": "Fares, fees, ticketing, refunds, passenger rights",
+   "n": 1
+  },
+  "finance": {
+   "label": "Finance",
+   "about": "Airline results, fundraising, valuations, stock moves",
+   "n": 2
+  },
+  "fleet": {
+   "label": "Fleet",
+   "about": "Aircraft orders, deliveries, leases, groundings",
+   "n": 2
+  },
+  "international": {
+   "label": "International",
+   "about": "Foreign carriers, bilaterals, Gulf and global events affecting India",
+   "n": 2
+  },
+  "regulation": {
+   "label": "Regulation",
+   "about": "DGCA, MoCA, BCAS and court orders; policy; bilateral rights",
+   "n": 6
+  },
+  "routes": {
+   "label": "Routes",
+   "about": "New, suspended or cancelled routes; schedules; codeshares",
+   "n": 3
+  },
+  "safety": {
+   "label": "Safety",
+   "about": "Accidents, incidents, investigations (AAIB), safety audits",
+   "n": 1
+  },
+  "technology": {
+   "label": "Technology",
+   "about": "Digi Yatra, MRO, SAF and sustainability, drones, air traffic management",
+   "n": 1
+  },
+  "traffic": {
+   "label": "Traffic",
+   "about": "Passenger and cargo traffic figures",
+   "n": 2
+  }
+ },
+ "airlines": {
+  "Air India": {
+   "n": 3,
+   "look": "airline"
+  },
+  "Akasa Air": {
+   "n": 1,
+   "look": "airline"
+  },
+  "Fly91": {
+   "n": 1,
+   "look": "airline"
+  },
+  "IndiGo": {
+   "n": 3,
+   "look": "airline"
+  },
+  "Philippine Airlines": {
+   "n": 1,
+   "look": null
+  },
+  "SpiceJet": {
+   "n": 4,
+   "look": "airline"
+  }
+ },
+ "airports": {
+  "BLR": {
+   "name": "Kempegowda International",
+   "city": "Bengaluru",
+   "n": 1
+  },
+  "BOM": {
+   "name": "Chhatrapati Shivaji Maharaj International",
+   "city": "Mumbai",
+   "n": 2
+  },
+  "DEL": {
+   "name": "Indira Gandhi International",
+   "city": "Delhi",
+   "n": 2
+  },
+  "DXB": {
+   "name": "Dubai International",
+   "city": "Dubai",
+   "n": 1
+  },
+  "SXR": {
+   "name": "Srinagar",
+   "city": "Srinagar",
+   "n": 1
+  }
+ },
+ "cities": {
+  "Bengaluru": {
+   "n": 1
+  },
+  "Delhi": {
+   "n": 2
+  },
+  "Dubai": {
+   "n": 1
+  },
+  "Gautam Buddha Nagar": {
+   "n": 1
+  },
+  "Mumbai": {
+   "n": 2
+  },
+  "Srinagar": {
+   "n": 1
+  }
+ }
+}

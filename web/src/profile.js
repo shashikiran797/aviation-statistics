@@ -2,6 +2,7 @@
 import { fmt, fmtFull } from "./format.js";
 import { compileSpec } from "./spec.js";
 import { lastYear, ranking, peak, seasonality, monthlyRows, monthName, monthDate, calendarMonth, shift, routeEnds, routeName, monthsFrom, yearlyAverage, firstServed as firstOf, lastServed as lastOf } from "./facts.js";
+import { newsCard } from "./news.js";
 import { el, tile, section, rankList, chartCard, lookLink, searchBox, changeTag, copyLink, path, KINDS } from "./pages.js";
 
 /** Everything that has a page, busiest first within each kind; cities before airlines before routes. */
@@ -112,6 +113,8 @@ async function cityPage(ctx, name) {
   }
   const flows = ranks.map((r) => ({ route: r.name, route_pax: recent.reduce((t, k) => t + (F.routes.get(r.name).get(k) || 0), 0) }));
   if (flows.length) cards.push(wide(chartCard(ctx, "On the map", "Last 12 months", mapSpec, flows, { timeline: async () => [...s.published].filter((k) => k >= s.firstServed).flatMap((k) => [...mine].map(([route, m]) => ({ route, period: monthDate(k), route_pax: m.get(k) || 0 }))) })));
+  const news = await newsCard(ctx, "city", name).catch(() => null);
+  if (news) cards.splice(1, 0, news);
   const sub = [`Domestic traffic, ${monthName(s.firstServed)} to ${monthName(s.lastServed)}.`, airports ? ` Airports: ${airports.join(", ")}.` : ""];
   return { s, sub, cards };
 }
@@ -161,6 +164,8 @@ async function airlinePage(ctx, name) {
   await extra("Staff", "Employees at the end of each fiscal year, by job", { fact: "staff_yearly", dimensions: ["fy", "staff_category"], measures: ["employees"], viz: "bar" });
   await extra("Revenue and expenses", "Operating revenue and expenses, ₹ crore", { fact: "airline_yearly", dimensions: ["fy"], measures: ["fin_revenue", "fin_expense"], viz: "bar" });
   await extra("Profit or loss", "After tax, ₹ crore", { fact: "airline_yearly", dimensions: ["fy"], measures: ["fin_net"], viz: "bar" });
+  const news = await newsCard(ctx, "airline", name).catch(() => null);
+  if (news) cards.splice(1, 0, news);
   const gone = s.lastServed < s.last ? ` Last passengers ${monthName(s.lastServed)}.` : "";
   return { s, cards, sub: [`Scheduled domestic and international services, ${monthName(s.firstServed)} to ${monthName(s.lastServed)}.${gone}`] };
 }

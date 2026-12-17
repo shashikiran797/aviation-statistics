@@ -1,0 +1,125 @@
+# The controlled vocabulary for news tags. `dgca_stats.news add` rejects any tag not listed here, so the filters on the
+# News page never fragment into "Indigo" / "IndiGo" / "InterGlobe". The agent extends this file (it may edit only this file
+# and the files under news/) when a story is about something new, keeping names in the form DGCA's statistics use.
+# `python -m dgca_stats.news sync-vocab` adds every airline and city that exists in the statistics.
+topics:
+  traffic: {label: "Traffic", about: "Passenger and cargo traffic figures"}
+  finance: {label: "Finance", about: "Airline results, fundraising, valuations, stock moves"}
+  fleet: {label: "Fleet", about: "Aircraft orders, deliveries, leases, groundings"}
+  routes: {label: "Routes", about: "New, suspended or cancelled routes; schedules; codeshares"}
+  airports: {label: "Airports", about: "Terminals, runways, new airports, privatisation, airport operators"}
+  safety: {label: "Safety", about: "Accidents, incidents, investigations (AAIB), safety audits"}
+  regulation: {label: "Regulation", about: "DGCA, MoCA, BCAS and court orders; policy; bilateral rights"}
+  fares: {label: "Fares", about: "Fares, fees, ticketing, refunds, passenger rights"}
+  disruption: {label: "Disruptions", about: "Delays, cancellations, fog, strikes, outages, airspace closures"}
+  labour: {label: "Crew & labour", about: "Pilots, cabin crew, engineers, hiring, rosters and duty time"}
+  cargo: {label: "Cargo", about: "Air freight and logistics"}
+  corporate: {label: "Corporate", about: "Mergers, ownership, leadership changes, partnerships"}
+  technology: {label: "Technology", about: "Digi Yatra, MRO, SAF and sustainability, drones, air traffic management"}
+  international: {label: "International", about: "Foreign carriers, bilaterals, Gulf and global events affecting India"}
+airlines:       # name: {aliases: [...], stats: airline | carrier}. `stats` links the tag to the Look up page.
+  Air India:            {aliases: [AI, Air-India, Air India Ltd], stats: airline}
+  Air India Express:    {aliases: [IX, AIX, AI Express, Air India Express Ltd], stats: airline}
+  Akasa Air:            {aliases: [Akasa, QP], stats: airline}
+  Alliance Air:         {aliases: [], stats: airline}
+  IndiGo:               {aliases: [Indigo, InterGlobe Aviation, InterGlobe, 6E, Interglobe Aviation], stats: airline}
+  SpiceJet:             {aliases: [Spicejet, Spice Jet, SG], stats: airline}
+  Fly91:                {aliases: [Fly 91], stats: airline}
+  Star Air:             {aliases: [StarAir], stats: airline}
+  Vistara:              {aliases: [UK], stats: airline}
+  Jet Airways:          {aliases: [], stats: airline}
+  GoAir:                {aliases: [Go First, GoFirst, Go Air], stats: airline}
+  Blue Dart Aviation:   {aliases: [Blue Dart], stats: airline}
+  Pawan Hans:           {aliases: [], stats: airline}
+  Emirates:             {aliases: [], stats: carrier}
+  Etihad Airlines:      {aliases: [Etihad], stats: carrier}
+  Qatar Airways:        {aliases: [Qatar], stats: carrier}
+  Singapore Airlines:   {aliases: [SIA], stats: carrier}
+  Lufthansa:            {aliases: [], stats: carrier}
+  British Airways:      {aliases: [], stats: carrier}
+  Air France:           {aliases: [], stats: carrier}
+  Turkish Airlines:     {aliases: [Turkish], stats: carrier}
+  Thai Airways:         {aliases: [Thai Airways International], stats: carrier}
+  Cathay Pacific:       {aliases: [], stats: carrier}
+  Saudia:               {aliases: [Saudi Arabian Airlines], stats: carrier}
+  Delta Air Lines:      {aliases: [Delta], stats: carrier}
+  United Airlines:      {aliases: [United], stats: carrier}
+  American Airlines:    {aliases: [], stats: carrier}
+  Philippine Airlines:  {aliases: [PAL], stats: null}
+  Virgin Atlantic:      {aliases: [], stats: null}
+  Boeing:               {aliases: [], stats: null}
+  Airbus:               {aliases: [], stats: null}
+  "Air Carnival": {aliases: [], stats: airline}
+  "Air Costa": {aliases: [], stats: airline}
+  "Air Deccan": {aliases: [], stats: airline}
+  "Air Heritage": {aliases: [], stats: airline}
+  "Air Odisha": {aliases: [], stats: airline}
+  "Air Pegasus": {aliases: [], stats: airline}
+  "Air taxi operators": {aliases: [], stats: airline}
+  "AirAsia India / AIX Connect": {aliases: [], stats: airline}
+  "Fly Big": {aliases: [], stats: airline}
+  "IndiaOne Air": {aliases: [], stats: airline}
+  "JetLite": {aliases: [], stats: airline}
+  "Quikjet Cargo": {aliases: [], stats: airline}
+  "TruJet": {aliases: [], stats: airline}
+  "Zoom Air": {aliases: [], stats: airline}
+airports:       # IATA code: {name, city}. `city` uses the statistics' spelling so it links to the city's Look up page.
+  DEL: {name: Indira Gandhi International, city: Delhi, aliases: [IGI, "Delhi airport", "Delhi Airport"]}
+  BOM: {name: Chhatrapati Shivaji Maharaj International, city: Mumbai, aliases: [CSMIA, "Mumbai airport"]}
+  NMI: {name: Navi Mumbai International, city: Mumbai, aliases: [NMIA, "Navi Mumbai airport"]}
+  BLR: {name: Kempegowda International, city: Bengaluru, aliases: [KIA, "Bengaluru airport", "Bangalore airport"]}
+  MAA: {name: Chennai International, city: Chennai, aliases: ["Chennai airport"]}
+  HYD: {name: Rajiv Gandhi International, city: Hyderabad, aliases: ["Hyderabad airport", "Shamshabad"]}
+  CCU: {name: Netaji Subhas Chandra Bose International, city: Kolkata, aliases: ["Kolkata airport"]}
+  AMD: {name: Sardar Vallabhbhai Patel International, city: Ahmedabad, aliases: ["Ahmedabad airport"]}
+  PNQ: {name: Pune, city: Pune, aliases: ["Pune airport", Lohegaon]}
+  GOI: {name: Goa (Dabolim), city: Goa, aliases: [Dabolim]}
+  GOX: {name: Goa (Mopa), city: Goa, aliases: [Mopa, "Manohar International"]}
+  COK: {name: Cochin International, city: Kochi, aliases: [CIAL, "Kochi airport", Nedumbassery]}
+  TRV: {name: Thiruvananthapuram International, city: Thiruvananthapuram, aliases: ["Trivandrum airport"]}
+  CCJ: {name: Calicut International, city: Kozhikode, aliases: [Karipur, "Calicut airport"]}
+  CJB: {name: Coimbatore, city: Coimbatore, aliases: []}
+  IXM: {name: Madurai, city: Madurai, aliases: []}
+  TRZ: {name: Tiruchirappalli, city: Tiruchirappalli, aliases: [Trichy]}
+  JAI: {name: Jaipur International, city: Jaipur, aliases: []}
+  LKO: {name: Chaudhary Charan Singh International, city: Lucknow, aliases: ["Lucknow airport"]}
+  VNS: {name: Lal Bahadur Shastri International, city: Varanasi, aliases: ["Varanasi airport"]}
+  AYJ: {name: Maharishi Valmiki International, city: Ayodhya, aliases: ["Ayodhya airport"]}
+  PAT: {name: Jay Prakash Narayan International, city: Patna, aliases: ["Patna airport"]}
+  IXR: {name: Birsa Munda, city: Ranchi, aliases: ["Ranchi airport"]}
+  BBI: {name: Biju Patnaik International, city: Bhubaneswar, aliases: ["Bhubaneswar airport"]}
+  GAU: {name: Lokpriya Gopinath Bordoloi International, city: Guwahati, aliases: ["Guwahati airport"]}
+  IXB: {name: Bagdogra, city: Bagdogra, aliases: []}
+  IXC: {name: Chandigarh International, city: Chandigarh, aliases: ["Chandigarh airport"]}
+  ATQ: {name: Sri Guru Ram Dass Jee International, city: Amritsar, aliases: ["Amritsar airport"]}
+  SXR: {name: Srinagar, city: Srinagar, aliases: ["Srinagar airport"]}
+  IXJ: {name: Jammu, city: Jammu, aliases: []}
+  IXL: {name: Kushok Bakula Rimpochee, city: Leh, aliases: ["Leh airport"]}
+  DED: {name: Jolly Grant, city: Dehradun, aliases: ["Dehradun airport"]}
+  IDR: {name: Devi Ahilya Bai Holkar, city: Indore, aliases: ["Indore airport"]}
+  BHO: {name: Raja Bhoj, city: Bhopal, aliases: ["Bhopal airport"]}
+  NAG: {name: Dr. Babasaheb Ambedkar International, city: Nagpur, aliases: ["Nagpur airport"]}
+  RPR: {name: Swami Vivekananda, city: Raipur, aliases: ["Raipur airport"]}
+  VGA: {name: Vijayawada, city: Vijayawada, aliases: []}
+  VTZ: {name: Visakhapatnam, city: Visakhapatnam, aliases: [Vizag]}
+  IXE: {name: Mangaluru International, city: Mangaluru, aliases: ["Mangalore airport"]}
+  IXZ: {name: Veer Savarkar International, city: Port Blair, aliases: ["Port Blair airport"]}
+  HDO: {name: Hindon, city: "Delhi NCR (Hindon)", aliases: [Hindon]}
+  UDR: {name: Maharana Pratap, city: Udaipur, aliases: []}
+  JDH: {name: Jodhpur, city: Jodhpur, aliases: []}
+  STV: {name: Surat, city: Surat, aliases: ["Surat airport"]}
+  BDQ: {name: Vadodara, city: Vadodara, aliases: []}
+  IXA: {name: Maharaja Bir Bikram, city: Agartala, aliases: []}
+  IMF: {name: Imphal International, city: Imphal, aliases: []}
+  DIB: {name: Dibrugarh, city: Dibrugarh, aliases: []}
+  TIR: {name: Tirupati, city: Tirupati, aliases: []}
+  SAG: {name: Shirdi, city: Shirdi, aliases: []}
+  DXB: {name: Dubai International, city: Dubai, aliases: ["Dubai airport"]}
+  AUH: {name: Zayed International, city: Abu Dhabi, aliases: []}
+  DOH: {name: Hamad International, city: Doha, aliases: []}
+  SIN: {name: Changi, city: Singapore, aliases: [Changi]}
+  BKK: {name: Suvarnabhumi, city: Bangkok, aliases: []}
+  LHR: {name: Heathrow, city: London, aliases: [Heathrow]}
+  JFK: {name: John F. Kennedy International, city: New York, aliases: []}
+  SFO: {name: San Francisco International, city: San Francisco, aliases: []}
+cities: ["Adampur", "Agartala", "Agatti Island", "Agra", "Ahmedabad", "Aizawl", "Ajmer", "Aligarh", "Ambikapur", "Amravati", "Amritsar", "Aurangabad", "Ayodhya", "Azamgarh", "Bagdogra", "Bareilly", "Bathinda", "Belgaum", "Bengaluru", "Bhavnagar", "Bhopal", "Bhubaneswar", "Bhuj", "Bidar", "Bikaner", "Bilaspur", "Chandigarh", "Chennai", "Chitrakoot", "Coimbatore", "Cooch Behar", "Daman", "Darbhanga", "Datia", "Dehradun", "Delhi", "Delhi NCR (Hindon)", "Deoghar", "Dharamsala", "Dibrugarh", "Dimapur", "Diu", "Durgapur", "Gangtok", "Gautam Buddha Nagar", "Gaya", "Goa", "Gondia", "Gorakhpur", "Guwahati", "Gwalior", "Hisar", "Hubli", "Hyderabad", "Imphal", "Indore", "Itanagar", "Jabalpur", "Jagdalpur", "Jaipur", "Jaisalmer", "Jalgaon", "Jammu", "Jamnagar", "Jamshedpur", "Jeypore", "Jharsuguda", "Jodhpur", "Jorhat", "Kadapa", "Kalaburagi", "Kandla", "Kannur", "Kanpur", "Keshod", "Khajuraho", "Kishangarh", "Kochi", "Kolhapur", "Kolkata", "Kozhikode", "Kullu", "Kurnool", "Kushinagar", "Leh", "Lilabari", "Lucknow", "Ludhiana", "Madurai", "Malvan", "Mangaluru", "Moradabad", "Mumbai", "Mundra", "Mysore", "Nagpur", "Nanded", "Nashik", "Pakyong", "Pantnagar", "Pasighat", "Pathankot", "Patna", "Pithoragarh", "Porbandar", "Port Blair", "Prayagraj", "Puducherry", "Pune", "Purnea", "Raipur", "Rajahmundry", "Rajkot", "Ranchi", "Rewa", "Rourkela", "Rupsi", "Salem", "Shillong", "Shimla", "Shirdi", "Shivamogga", "Shravasti", "Silchar", "Sindhudurg", "Solapur", "Srinagar", "Surat", "Tezpur", "Tezu", "Thiruvananthapuram", "Tiruchirappalli", "Tirupati", "Tuticorin", "Udaipur", "Utkela", "Uttarlai", "Vadodara", "Varanasi", "Vidyanagar", "Vijayawada", "Visakhapatnam", "Ziro"]
