@@ -19,9 +19,9 @@ serve: web/vendor/MANIFEST.json ; $(PY) scripts/serve.py 8765
 test-web: web/vendor/MANIFEST.json ; node --test web/test/*.test.mjs && ~/.venvs/cv-gpu/bin/pytest tests/e2e -q
 test:       ; ~/.venvs/cv-gpu/bin/pytest -q
 
-# --- news: the news-curator agent fetches, tags, builds, commits and pushes (local only; never run in CI) ---
+# --- news: the news-curator agent fetches, tags, builds and commits locally; you review, then push (never run in CI) ---
 .PHONY: news news-fetch news-build   # `news` is also a directory
-news:       ; $(CLAUDE) --agent news-curator -p "Run the full news update. $(if $(DAYS),Use --days $(DAYS).,)" --permission-mode acceptEdits --allowedTools "Read,Write,Edit,Glob,Grep,WebFetch,WebSearch,Bash(~/.venvs/cv-gpu/bin/python:*),Bash(pytest:*),Bash(node --test:*),Bash(git status:*),Bash(git pull:*),Bash(git add news web/data/news),Bash(git diff:*),Bash(git commit:*),Bash(git push origin main),Bash(git log:*),Bash(git rev-parse:*)"
+news:       ; $(CLAUDE) --agent news-curator -p "Run the full news update. $(if $(DAYS),Use --days $(DAYS).,)" --permission-mode acceptEdits --allowedTools "Read,Write,Edit,Glob,Grep,WebFetch,WebSearch,Bash(~/.venvs/cv-gpu/bin/python:*),Bash(pytest:*),Bash(node --test:*),Bash(git status:*),Bash(git pull:*),Bash(git add news web/data/news),Bash(git diff:*),Bash(git commit:*),Bash(git log:*),Bash(git rev-parse:*)"
 news-fetch: ; $(PY) -m dgca_stats.news fetch $(if $(DAYS),--days $(DAYS),)
 news-build: ; $(PY) -m dgca_stats.news build
 

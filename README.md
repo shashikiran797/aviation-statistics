@@ -124,7 +124,7 @@ Serve on your network: `python scripts/serve.py 8765 0.0.0.0` (static files from
 | `make serve` | static server with HTTP Range support, like GitHub Pages |
 | `make test` | Python and browser tests (251) |
 | `make test-web` | JS compiler vectors + Playwright e2e; regenerates `docs/screenshots/` |
-| `make news` / `news-fetch` / `news-build` | News section: `news` runs the news-curator agent (fetch, tag, build, commit, push; local only, `DAYS=14` after a gap); the others run one step (details in `docs/SITE.md`) |
+| `make news` / `news-fetch` / `news-build` | News section: `news` runs the news-curator agent (fetch, tag, build, commit locally, no push; local only, `DAYS=14` after a gap); the others run one step (details in `docs/SITE.md`) |
 | `make ai-<task>` | headless Claude Code tasks (below) |
 
 ## AI-assisted maintenance
