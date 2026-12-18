@@ -9,6 +9,7 @@ import { hasPicture, widgetImage } from "./image.js";
 import { chartVideoPanel, canAnimate, slug } from "./race.js";
 import { canMap } from "./map3d.js";
 import { canQuadrant } from "./quadrant.js";
+import { canTreemap } from "./treemap.js";
 import { canBlocks, canSurface, startsIn3d } from "./blocks3d.js";
 import { source as libSource } from "./libs.js";
 import * as Skins from "../themes/registry.js";
@@ -240,7 +241,7 @@ async function renderDashboard() {
     const name = w.title || autoTitle(w.spec, S.catalog);
     const pressed = () => views.forEach(([viz, b]) => (b.ariaPressed = String(shown() === viz)));
     if (canSplit(w.spec, S.catalog) && own !== "multiples") view("multiples", "Split", "Toggle small multiples");
-    if (canBlocks(w.spec) && !["bar3d", "surface3d", "map3d", "quadrant"].includes(own)) view("bar3d", "3D", "Toggle 3D blocks");
+    if (canBlocks(w.spec) && !["bar3d", "surface3d", "map3d", "quadrant", "treemap"].includes(own)) view("bar3d", "3D", "Toggle 3D blocks");
     view("table", "▦", "Toggle table view");
     pressed();
     const full = mk("", "Full screen", () => { S.full = S.full === w.id ? null : w.id; markFull(); showFull(); paint(); });
@@ -393,7 +394,7 @@ function syncBuilder() {
   $("#b-addfilter").onclick = () => { const d = f.dimensions.find((x) => S.catalog.dimensions[x].kind === "category" && x !== "airline_type") || f.dimensions[0]; (spec.filters ||= []).push({ dim: d, op: "in", values: [] }); syncBuilder(); };
   // options
   for (const [viz, name, ok, needs] of [["multiples", "Small multiples", canSplit(spec, S.catalog), "two dimensions, one over time"], ["bar3d", "3D blocks", canBlocks(spec), "two dimensions"],
-    ["quadrant", "Quadrant", canQuadrant(spec), "one or two dimensions, two or three measures"], ["surface3d", "3D surface", canSurface(spec), "Month + Fiscal year"], ["map3d", "3D route map", canMap(spec), "Route, or Origin + Destination"]]) {
+    ["quadrant", "Quadrant", canQuadrant(spec), "one or two dimensions, two or three measures"], ["treemap", "Treemap", canTreemap(spec), "one dimension"], ["surface3d", "3D surface", canSurface(spec), "Month + Fiscal year"], ["map3d", "3D route map", canMap(spec), "Route, or Origin + Destination"]]) {
     const opt = $(`#b-viz option[value=${viz}]`);
     opt.disabled = !ok;
     opt.textContent = ok ? name : `${name} (needs ${needs})`;

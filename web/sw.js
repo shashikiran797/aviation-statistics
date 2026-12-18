@@ -3,7 +3,7 @@
 const V = "v18";
 const SHELL = `shell-${V}`, VENDOR = `vendor-${V}`, DATA = `data-${V}`;
 const PRECACHE = ["./", "index.html", "styles.css", "manifest.webmanifest", "icons/icon.svg", "icons/favicon-32.png",
-  "themes/registry.js", "themes/board/theme.css", "themes/board/theme.js", "themes/gazette/theme.css", "themes/blueprint/theme.css", "themes/radar/theme.css", "themes/cockpit/theme.css", "src/ai.js", "src/app.js", "src/blocks3d.js", "src/camera3d.js", "src/catalog.js", "src/changes.js", "src/charts.js", "src/compare.js", "src/news.js", "src/news-data.js", "src/db.js", "src/facts.js", "src/format.js", "src/geo.js", "src/image.js", "src/libs.js", "src/map3d.js", "src/quadrant.js", "src/quadrant-data.js",
+  "themes/registry.js", "themes/board/theme.css", "themes/board/theme.js", "themes/gazette/theme.css", "themes/blueprint/theme.css", "themes/radar/theme.css", "themes/cockpit/theme.css", "src/ai.js", "src/app.js", "src/blocks3d.js", "src/camera3d.js", "src/catalog.js", "src/changes.js", "src/charts.js", "src/compare.js", "src/news.js", "src/news-data.js", "src/db.js", "src/facts.js", "src/format.js", "src/geo.js", "src/image.js", "src/libs.js", "src/map3d.js", "src/quadrant.js", "src/quadrant-data.js", "src/treemap.js", "src/treemap-data.js",
   "src/pages.js", "src/profile.js", "src/quiz.js", "src/race.js", "src/spec.js", "src/starter.js", "src/store.js", "src/stories.js"];
 
 self.addEventListener("install", e => {

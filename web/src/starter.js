@@ -64,6 +64,8 @@ export const STARTERS = [
     id: "fleet", name: "Fleet by airline", starter: true, widgets: [
       f("fl-kpi", "Fleet at a glance (selected filters)", { measures: ["fleet_aircraft", "fleet_acquired", "fleet_disposed", "hours_per_day"] }, 12),
       f("fl-mix", "Fleet mix: aircraft type by airline, latest year", { dimensions: ["airline", "aircraft_type"], measures: ["fleet_aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], top: { dim: "airline", measure: "fleet_aircraft", n: 10 }, viz: "bar" }, 12),
+      f("fl-tree-airline", "Fleet size by airline, latest year (box area = aircraft)", { dimensions: ["airline"], measures: ["fleet_aircraft", "fleet_acquired", "fleet_disposed"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], viz: "treemap" }),
+      f("fl-tree-type", "Fleet size by aircraft type, latest year (box area = aircraft)", { dimensions: ["aircraft_type"], measures: ["fleet_aircraft", "fleet_acquired", "fleet_disposed"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], viz: "treemap" }),
       f("fl-growth", "Fleet growth by airline, 31 March", { dimensions: ["fy", "airline"], measures: ["fleet_aircraft"], top: { dim: "airline", measure: "fleet_aircraft", n: 6 }, viz: "line" }),
       f("fl-heat", "Aircraft type × airline, latest year", { dimensions: ["airline", "aircraft_type"], measures: ["fleet_aircraft"], filters: [{ dim: "fy", op: "in", values: ["2024-25"] }], top: { dim: "airline", measure: "fleet_aircraft", n: 10 }, viz: "heatmap" }),
       f("fl-churn", "Aircraft acquired and disposed of, all airlines", { dimensions: ["fy"], measures: ["fleet_acquired", "fleet_disposed"], viz: "bar" }),
