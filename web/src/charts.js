@@ -389,13 +389,14 @@ export function renderWidget(host, { spec, cols, rows, catalog, onPick, force, t
   const grid = el("div");
   if (multi) { grid.style.cssText = "display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"; }
   host.append(grid);
+  const perRow = multi ? Math.max(1, Math.min(spec.measures.length, 2, Math.floor((width + 8) / 288))) : 1;   // the grid is auto-fit with 280px minimum: one column on a phone
   const lines = multi ? Math.ceil(spec.measures.length / 2) : 1;
   const tall = room ? Math.floor((room - 30) / lines) - (multi ? 30 : 10) : 0;
   for (const m of spec.measures) {
     const cell = el("div");
     cell.style.position = "relative";
     if (multi) cell.append(el("div", "hint", label(catalog, m)));
-    const w = multi ? Math.max(260, Math.floor((width - 8) / Math.max(1, Math.min(2, spec.measures.length)))) : width;
+    const w = multi ? Math.max(260, Math.floor((width - 8 * (perRow - 1)) / perRow)) : width;
     const { svg } = oneChart({ data, spec, catalog, measure: m, kind: kind === "heatmap" && multi ? "bar" : kind, width: w, colors, order, tall });
     cell.append(svg);
     grid.append(cell);
