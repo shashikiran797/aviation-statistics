@@ -1263,6 +1263,7 @@ def test_3d_surface_matches_pandas_and_hover_names_the_right_point_everywhere(pa
     # from straight above nothing is hidden: every corner of the surface must answer to its own name, at both edges of the canvas too
     page.evaluate("() => { document.querySelector('canvas.blocks3d').inspect().view.pitch = Math.PI / 2; }")
     page.locator("canvas.blocks3d").focus(); page.keyboard.press("ArrowDown"); page.keyboard.press("-"); page.wait_for_timeout(100)   # zoomed out so all corners are on the canvas
+    page.evaluate("window.scrollBy(0, -160)")                        # the sticky header must not sit on top of the canvas corners
     box = page.locator("canvas.blocks3d").bounding_box()
     for c in (c for c in blocks(page)["cells"] if c["x"] in ("Apr", "Sep", "Mar")):
         page.mouse.move(box["x"] + c["top"][0], box["y"] + c["top"][1])
