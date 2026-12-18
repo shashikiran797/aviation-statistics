@@ -79,3 +79,6 @@ html[data-skin="radar"] a{color:var(--series-3)}
 html[data-skin="radar"] :is(code,pre){background:#010703;border:1px solid var(--line);border-radius:0;color:var(--series-1)}
 @media (max-width:900px){html[data-skin="radar"] .topbar{padding:8px 12px}html[data-skin="radar"] .views{overflow-x:auto;flex:1 1 100%}}
 html[data-skin="radar"] .card-tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);text-shadow:none}
+
+/* loading screen (see web/splash/splash.js) */
+html[data-skin="radar"] #splash{--splash-scene:radar;--splash-plane:#ffd24a;--splash-land:rgba(61,255,122,.05);font-family:var(--mono)}

@@ -6,7 +6,9 @@
 //      on  html:root[data-skin="<id>"]  so they beat the light/dark rules; set `color-scheme` to light or dark
 //      (charts and the video read it).
 //   2. optionally make themes/<id>/theme.js exporting  activate(ctx)  that may return a  deactivate()  function.
-//   3. add one entry below, and the file names to PRECACHE in sw.js.
+//   3. optionally make themes/<id>/splash.js for the loading screen (set --splash-scene:<id> on #splash in theme.css;
+//      API in splash/splash.js; preview with index.html?splash=demo&skin=<id>).
+//   4. add one entry below, and the file names to PRECACHE in sw.js.
 // Nothing else in the app knows about individual themes.
 export const THEMES = [
   { id: "classic", name: "Classic", blurb: "Clean cards, light or dark.", modes: true, color: "#2a78d6",

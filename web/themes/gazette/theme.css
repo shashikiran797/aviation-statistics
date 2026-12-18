@@ -96,3 +96,6 @@ html[data-skin="gazette"] :is(code,pre){background:var(--surface-2);border:1px s
   html[data-skin="gazette"] .kpi{padding-right:18px;margin-right:18px}
   html[data-skin="gazette"] .kpi .v{font-size:34px}
 }
+
+/* loading screen (see web/splash/splash.js) */
+html[data-skin="gazette"] #splash{--splash-scene:gazette;--splash-glow:off;--splash-land:rgba(27,23,19,.05);--splash-coast:rgba(27,23,19,.55)}

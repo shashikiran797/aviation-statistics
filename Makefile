@@ -8,7 +8,7 @@ crawl:      ; $(PY) -m dgca_stats.cli crawl
 download:   ; $(PY) -m dgca_stats.cli download
 parse:      ; $(PY) -m dgca_stats.cli parse
 validate:   ; $(PY) -m dgca_stats.cli validate
-publish:    ; $(PY) -m dgca_stats.cli publish
+publish:    ; $(PY) -m dgca_stats.cli publish && $(PY) scripts/make_splash.py   # splash: busiest routes for the loading screen
 site-crawl: ; $(PY) -m dgca_stats.cli site-crawl
 site-report: ; $(PY) -m dgca_stats.cli site-report
 update: crawl download parse validate publish   # the same chain CI runs (stats section)

@@ -139,3 +139,6 @@ html[data-skin="board"] .skin-card{border-radius:3px}
   html[data-skin="board"] main{padding:14px 12px 56px}
   html[data-skin="board"] .filters{padding:10px 12px}
 }
+
+/* loading screen (see web/splash/splash.js) */
+html[data-skin="board"] #splash{--splash-scene:board;--splash-plane:#3ee0ff;--splash-land:rgba(255,176,0,.05)}

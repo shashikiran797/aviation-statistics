@@ -49,7 +49,7 @@ async function boot() {
   // A chart link only needs its own fact and dimensions: open with those, then attach the rest in the background.
   const linked = /^#\/chart\/([^/]+)/.exec(location.hash);
   const only = linked && tablesFor(S.catalog, decodeChart(decodeURIComponent(linked[1]))?.spec.fact);
-  S.db = await openDb(S.base, only || all);
+  S.db = await openDb(S.base, only || all, (loaded, total) => window.splash?.bytes?.(loaded, total));
   const loadMeta = async () => {
     const n = (await S.db.query("SELECT count(*) AS n, min(period) AS a, max(period) AS b FROM fact_airline_monthly JOIN dim_period USING(period_key)")).rows[0];
     const fys = S.catalog.dimensions.fy.values;

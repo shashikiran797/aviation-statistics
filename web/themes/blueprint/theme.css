@@ -73,3 +73,6 @@ html[data-skin="blueprint"] a{color:#9fe8ff}
 html[data-skin="blueprint"] :is(code,pre){background:rgba(4,22,44,.7);border:1px solid var(--line);border-radius:0;color:#bff1ff}
 @media (max-width:900px){html[data-skin="blueprint"] .brand{min-width:0;border-right:0}html[data-skin="blueprint"] .views{overflow-x:auto;flex:1 1 100%}html[data-skin="blueprint"] .views button{padding:9px 12px;height:auto}html[data-skin="blueprint"] .top-actions{border-left:0}html[data-skin="blueprint"] .grid{gap:26px}}
 html[data-skin="blueprint"] .card-tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);text-shadow:none}
+
+/* loading screen (see web/splash/splash.js) */
+html[data-skin="blueprint"] #splash{--splash-scene:blueprint;--splash-glow:off;--splash-land:rgba(242,249,255,.06);--splash-coast:rgba(242,249,255,.75);--splash-route:#f2f9ff;--splash-city:#ffe066;--splash-plane:#ffe066}

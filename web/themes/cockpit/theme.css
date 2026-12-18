@@ -86,3 +86,6 @@ html[data-skin="cockpit"] a{color:var(--series-1)}
 html[data-skin="cockpit"] :is(code,pre){background:#07090c;border:1px solid #2c323d;color:var(--series-2)}
 @media (max-width:900px){html[data-skin="cockpit"] .views{justify-content:flex-start;padding:8px 10px 10px}html[data-skin="cockpit"] .topbar{padding:10px 12px}html[data-skin="cockpit"] .kpi .v{width:104px;height:104px;font-size:20px}}
 html[data-skin="cockpit"] .card-tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);text-shadow:none}
+
+/* loading screen (see web/splash/splash.js) */
+html[data-skin="cockpit"] #splash{--splash-scene:cockpit;--splash-plane:#ffb020;--splash-land:rgba(41,211,255,.05)}

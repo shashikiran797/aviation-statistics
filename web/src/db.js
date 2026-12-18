@@ -1,12 +1,13 @@
 // DuckDB-WASM: queries Parquet over HTTP range requests, entirely in the browser.
 import { duckdb, duckdbBundle } from "./libs.js";
 
-export async function openDb(baseUrl, tables) {
+/** `onProgress(bytesLoaded, bytesTotal)` reports the engine (.wasm) download, the bulk of a first visit. */
+export async function openDb(baseUrl, tables, onProgress) {
   const bundle = await duckdbBundle();
   // same-origin worker when vendored; a cross-origin CDN worker must be wrapped in a blob that importScripts() it
   const workerUrl = bundle.vendored ? bundle.mainWorker : URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
   const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), new Worker(workerUrl));
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker, (p) => onProgress?.(p.bytesLoaded, p.bytesTotal));
   if (!bundle.vendored) URL.revokeObjectURL(workerUrl);
   const conn = await db.connect();
   // Parquet support is a DuckDB extension that is otherwise downloaded from extensions.duckdb.org at runtime
