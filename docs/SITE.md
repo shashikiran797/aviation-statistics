@@ -104,6 +104,17 @@ Fleet and staff are counts on 31 March. An airline that filed nothing for a year
 
 ![Fleet, staff and money](screenshots/49-fleet-staff-money.png)
 
+### Fleet by airline dashboard
+Fleet at a glance, fleet mix, growth, aircraft acquired and disposed of, and flying hours per aircraft per day, by airline and aircraft type (31 March counts).
+
+![Fleet by airline](screenshots/56-fleet-by-airline.png)
+
+### Treemaps
+"Treemap" is a chart type in the builder: one box per value, box area shows the first measure, hover for the other measures and the share of the total, click a box to filter to it.
+The Fleet dashboard has one by airline and one by aircraft type; the Routes dashboard has one for every city by departing passengers.
+
+![Routes treemap](screenshots/57-routes-treemap.png)
+
 ### International dashboard
 Quarterly carrier, country and city-pair traffic with a shared Direction dimension (to India, from India, outside India).
 

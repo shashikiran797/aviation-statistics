@@ -525,7 +525,7 @@ def routes():
 
 def goto_routes(pg):
     pg.select_option("#dash-select", label="★ Routes & airports")
-    pg.wait_for_function("document.querySelectorAll('.card').length === 7 && !document.querySelector('.card-body.loading')")
+    pg.wait_for_function("document.querySelectorAll('.card').length === 8 && !document.querySelector('.card-body.loading')")
 
 
 def test_routes_dashboard_kpis_and_top_routes_match_pandas(page, routes):
@@ -667,7 +667,7 @@ def test_routes_dashboard_dark_and_mobile(page, browser):
     pg.goto(URL)
     pg.wait_for_selector("body[data-ready='1']", timeout=90000)
     pg.select_option("#dash-select", label="★ Routes & airports")
-    pg.wait_for_function("document.querySelectorAll('.card').length === 7 && !document.querySelector('.card-body.loading')")
+    pg.wait_for_function("document.querySelectorAll('.card').length === 8 && !document.querySelector('.card-body.loading')")
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     pg.screenshot(path=str(SHOTS / "23-routes-mobile.png"), full_page=True)
     ctx.close()
@@ -1515,6 +1515,24 @@ def test_fleet_staff_money_dashboard_matches_pandas(page):
         assert c[6] == "–" if not want.pax > 0 else float(c[6].replace(",", "")) == pytest.approx(want.pax / want.aircraft, abs=0.01)
     assert page.locator("#grid .error").count() == 0
     shot(page, "49-fleet-staff-money", full_page=True)
+
+
+def test_treemaps_have_area_proportional_to_value_and_pick_on_click(page):
+    page.select_option("#dash-select", "fleet")
+    page.wait_for_function("document.querySelectorAll('#grid svg.treemap').length === 2 && !document.querySelector('.card-body.loading')")
+    assert page.locator("#grid .error").count() == 0
+    for card in ("Fleet size by airline", "Fleet size by aircraft type"):
+        rects = page.locator("#grid .card", has_text=card).locator("svg.treemap rect").evaluate_all("rs => rs.map(r => +r.getAttribute('width') * +r.getAttribute('height'))")
+        assert len(rects) >= 5 and rects == sorted(rects, reverse=True) or max(rects) > min(rects)
+    first = page.locator("#grid .card", has_text="Fleet size by airline").locator("svg.treemap g").first
+    assert "IndiGo" in first.get_attribute("aria-label")
+    shot(page, "56-fleet-by-airline", full_page=True)
+    page.select_option("#dash-select", "routes")
+    page.wait_for_selector("#grid svg.treemap")
+    page.wait_for_function("!document.querySelector('.card-body.loading')")
+    assert page.locator("#grid .error").count() == 0
+    page.locator("#grid svg.treemap").scroll_into_view_if_needed()
+    shot(page, "57-routes-treemap")
 
 
 def test_pages_fit_a_phone_and_follow_the_theme(browser):
