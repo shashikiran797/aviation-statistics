@@ -233,7 +233,7 @@ a.btn{display:inline-block;background:var(--surface);border:1px solid var(--line
 @media (max-width: 700px){.brand p{display:none}.views{width:100%}
   /* one slim row for the brand and buttons, one for the page tabs: the sticky header was 220px of a phone screen */
   .topbar{gap:6px 8px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}.brand{order:1;flex:1;min-width:0;gap:8px}.brand h1{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand>div{min-width:0}
-  .top-actions{order:2;flex-wrap:nowrap;gap:6px}.top-actions button{padding:5px 9px}.views{order:3}}
+  .top-actions{order:2;gap:6px;max-width:100%}.top-actions button{padding:5px 9px}.views{order:3}}
 /* profit and loss */
 :root{--loss:#c0392b;--gain:#1f6fc4}:root[data-theme="dark"]{--loss:#a8382c;--gain:#2f6fb8}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--loss:#a8382c;--gain:#2f6fb8}}
 @media (max-width: 700px){.page .card table{font-size:12px}.page .card th,.page .card td{padding-left:4px;padding-right:4px}}
