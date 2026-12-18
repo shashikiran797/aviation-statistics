@@ -1659,3 +1659,14 @@ def test_city_page_shows_news_about_it(page):
     card.locator("a", has_text="Open in News").or_(card.locator("a", has_text="stories")).first.click()
     page.wait_for_selector(".news-item")
     assert page.url.endswith(f"#/news/city/{quote(city)}")
+
+
+def test_stories_list_fits_a_phone(browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True)
+    pg = ctx.new_page()
+    boot(pg, URL + "#/stories")
+    pg.wait_for_selector(".story-card")
+    assert pg.evaluate("document.documentElement.scrollWidth") <= pg.evaluate("innerWidth")      # the cards used to span 12 grid columns and push the page wider
+    box = pg.locator(".story-card").first.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= 390
+    ctx.close()

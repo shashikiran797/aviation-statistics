@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 
 class RangeHandler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"          # keep-alive: a page start makes ~100 requests, one connection each is slow on a phone
     def send_head(self):
         rng = self.headers.get("Range")
         path = self.translate_path(self.path)
@@ -36,7 +37,11 @@ class RangeHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "no-cache")
+        p = self.path.split("?")[0]
+        # big files that never change under the same URL (DuckDB-WASM, hashed data folders) are cached, so a reload does not
+        # download 35 MB again; the app's own files stay revalidated so edits show up straight away
+        long = p.startswith("/vendor/") or (p.startswith("/data/") and not p.startswith("/data/news/") and p != "/data/latest.json")
+        self.send_header("Cache-Control", "public, max-age=86400" if long else "no-cache")
         super().end_headers()
 
     def log_message(self, fmt, *args):

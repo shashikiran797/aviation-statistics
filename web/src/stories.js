@@ -84,7 +84,7 @@ function storyChart(host) {
   const now = { t: 0, top: 1, alpha: new Map() };
   let frame = 0, sc = null, focus = [], W = 0, H = 0, hover = null;
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const box = () => ({ l: 46, r: W - (W < 520 ? 92 : 128), t: 26, b: H - 40 });
+  const box = () => ({ l: 46, r: W - (W < 520 ? 100 : 128), t: 26, b: H - 40 });
   const X = (i) => { const b = box(); return b.l + (i / Math.max(1, now.t)) * (b.r - b.l); };
   const topAt = (t) => 1.08 * Math.max(...sc.series.flatMap((s) => [...s.values.slice(0, Math.floor(t + 1e-6) + 1), valueAt(s.values, t)]).map((v) => v ?? 0), 1);
   function draw() {
