@@ -8,7 +8,9 @@ crawl:      ; $(PY) -m dgca_stats.cli crawl
 download:   ; $(PY) -m dgca_stats.cli download
 parse:      ; $(PY) -m dgca_stats.cli parse
 validate:   ; $(PY) -m dgca_stats.cli validate
-publish:    ; $(PY) -m dgca_stats.cli publish && $(PY) scripts/make_splash.py && $(MAKE) pages   # splash: busiest routes for the loading screen
+publish:    ; $(PY) -m dgca_stats.cli publish && $(PY) scripts/make_splash.py && $(MAKE) first pages   # splash: busiest routes for the loading screen
+.PHONY: first
+first:      ; $(PY) scripts/make_first.py   # the front page's query results, shown while the engine loads (not committed)
 pages:      ; $(PY) scripts/make_pages.py   # static city/route/airline pages + sitemap.xml for search engines (not committed)
 site-crawl: ; $(PY) -m dgca_stats.cli site-crawl
 site-report: ; $(PY) -m dgca_stats.cli site-report
@@ -16,8 +18,8 @@ update: crawl download parse validate publish   # the same chain CI runs (stats 
 update-all: crawl site-crawl download parse validate publish
 vendor: ; ./scripts/vendor.sh   # DuckDB-WASM + Parquet extension + chart lib into web/vendor (no CDN needed)
 web/vendor/MANIFEST.json: ; ./scripts/vendor.sh
-serve: web/vendor/MANIFEST.json ; $(PY) scripts/serve.py 8765
-test-web: web/vendor/MANIFEST.json ; node --test web/test/*.test.mjs && ~/.venvs/cv-gpu/bin/pytest tests/e2e -q
+serve: web/vendor/MANIFEST.json first ; $(PY) scripts/serve.py 8765
+test-web: web/vendor/MANIFEST.json first ; node --test web/test/*.test.mjs && ~/.venvs/cv-gpu/bin/pytest tests/e2e -q
 test:       ; ~/.venvs/cv-gpu/bin/pytest -q
 
 # --- news: the news-curator agent fetches, tags, builds and commits locally; you review, then push (never run in CI) ---

@@ -34,7 +34,11 @@ const el = (tag, props = {}, ...kids) => {
 };
 const FILTER_DIMS = ["fy", "segment", "airline_type", "airline", "carrier_origin", "carrier", "direction", "country", "origin", "destination", "route", "aircraft_type", "staff_category", "finance_side"];
 
-const S = { ready: Promise.resolve(), catalog: null, db: null, base: "", dashboards: [], current: null, filters: {}, cache: new Map(), view: new Map(), draft: null, draftIdx: null, meta: null };
+// scripts/make_first.py precomputes this one and the front page's charts under their exact SQL
+const META_SQL = "SELECT count(*) AS n, min(period) AS a, max(period) AS b FROM fact_airline_monthly JOIN dim_period USING(period_key)";
+const WARMING = "The query engine is still loading in the background. Anything you change applies as soon as it is ready.";
+
+const S = { live: false, ready: Promise.resolve(), catalog: null, db: null, base: "", dashboards: [], current: null, filters: {}, cache: new Map(), view: new Map(), draft: null, draftIdx: null, meta: null };
 
 // ---------- boot
 async function boot() {
@@ -43,16 +47,33 @@ async function boot() {
   if (th) document.documentElement.dataset.theme = th;
   const latest = await (await fetch("data/latest.json")).json();
   S.base = `data/${latest.version}`;
-  S.catalog = await (await fetch(`${S.base}/catalog.json`)).json();
+  // A plain visit (nothing in the address) may have its charts precomputed: then draw first and load the engine after.
+  const [catalog, first] = await Promise.all([
+    fetch(`${S.base}/catalog.json`).then((r) => r.json()),
+    location.hash.length < 2 ? fetch(`${S.base}/first.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
+  ]);
+  S.catalog = catalog;
+  // all or nothing: a file from before a change to the starter charts or the model just means an ordinary load
+  const early = !!first && [META_SQL, ...STARTERS[0].widgets.map((w) => compileSpec(catalog, w.spec))].every((sql) => first[sql]);
+  if (early) for (const [sql, res] of Object.entries(first)) S.cache.set(sql, { ...res, precomputed: true });
   window.splash?.stage(2);
   $("#data-meta").textContent = "Opening local query engine…";
   const all = Object.keys(S.catalog.tables);
   // A chart link only needs its own fact and dimensions: open with those, then attach the rest in the background.
   const linked = /^#\/chart\/([^/]+)/.exec(location.hash);
   const only = linked && tablesFor(S.catalog, decodeChart(decodeURIComponent(linked[1]))?.spec.fact);
-  S.db = await openDb(S.base, only || all, (loaded, total) => window.splash?.bytes?.(loaded, total));
+  const open = () => openDb(S.base, only || all, (loaded, total) => window.splash?.bytes?.(loaded, total));
+  let startEngine, engine;
+  if (early) {
+    // until the engine is up, anything that needs a new query waits for it
+    engine = new Promise((go) => (startEngine = go)).then(open);
+    S.db = Object.fromEntries(["query", "register", "attach"].map((k) => [k, (...args) => engine.then((db) => db[k](...args))]));
+  } else {
+    S.db = await open();
+    S.live = true;
+  }
   const loadMeta = async () => {
-    const n = (await S.db.query("SELECT count(*) AS n, min(period) AS a, max(period) AS b FROM fact_airline_monthly JOIN dim_period USING(period_key)")).rows[0];
+    const n = (S.cache.get(META_SQL) || await S.db.query(META_SQL)).rows[0];
     const fys = S.catalog.dimensions.fy.values;
     const mon = (v) => new Date(v).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
     S.meta = { rows: n.n, from: fys[0], to: fys.at(-1), version: latest.version, built: latest.built_at, first: mon(n.a), last: mon(n.b) };
@@ -73,8 +94,15 @@ async function boot() {
   renderDashSelect();
   if (parsePath(location.hash)) await showPage();
   else { trackView("dash", TITLE); await renderDashboard(); }
-  window.splash?.done();
+  window.splash?.done({ quick: early });
   await S.ready;
+  if (early) {
+    await new Promise((painted) => setTimeout(painted, 50));              // let the charts reach the screen first
+    startEngine();
+    S.db = await engine;
+    S.live = true;
+    if ($("#status").textContent === WARMING) $("#status").textContent = "Query engine ready.";
+  }
   await initCatalog({ db: S.db, base: S.base, catalog: S.catalog, openTable });
   window.__dgca = { query: (sql) => S.db.query(sql), state: S, libs: libSource };  // test/debug hook
   document.body.dataset.ready = "1";
@@ -226,6 +254,7 @@ async function renderDashboard() {
   const grid = $("#grid");
   const t0 = performance.now();
   grid.replaceChildren();
+  if (!S.live) $("#status").textContent = WARMING;
   if (!d.widgets.some((w) => w.id === S.full)) S.full = null;
   const cards = d.widgets.map((w, i) => {
     const body = el("div", { className: "card-body loading" });
@@ -268,7 +297,7 @@ async function renderDashboard() {
         body.classList.remove("loading");
         const room = S.full === w.id ? innerHeight - body.getBoundingClientRect().top - 24 : 0;
         renderWidget(body, { room, spec: w.spec, cols: r.cols, rows: r.rows, catalog: S.catalog, onPick: crossFilter, timeline: () => monthlySplit(w.spec), force: views.some(([viz]) => viz === shown()) ? shown() : null });
-        $(`#sub-${w.id}`).textContent = `${r.rows.length} row${r.rows.length === 1 ? "" : "s"} · ${r.ms ? r.ms.toFixed(0) + " ms" : "cached"}${filterNote(w.spec)}`;
+        $(`#sub-${w.id}`).textContent = `${r.rows.length} row${r.rows.length === 1 ? "" : "s"} · ${r.ms ? r.ms.toFixed(0) + " ms" : r.precomputed ? "precomputed" : "cached"}${filterNote(w.spec)}`;
       } catch (e) {
         body.classList.remove("loading");
         body.replaceChildren(el("div", { className: "error", textContent: e.message }));
@@ -278,7 +307,7 @@ async function renderDashboard() {
   });
   markFull();
   await Promise.all(cards);
-  if (gen === S.gen) $("#status").textContent = `${d.widgets.length} widgets rendered in ${(performance.now() - t0).toFixed(0)} ms by DuckDB-WASM in your browser.`;
+  if (gen === S.gen && S.live) $("#status").textContent = `${d.widgets.length} widgets rendered in ${(performance.now() - t0).toFixed(0)} ms by DuckDB-WASM in your browser.`;
 }
 
 /** The link to one chart: its spec with today's global filters baked in, so it shows what is on screen. */

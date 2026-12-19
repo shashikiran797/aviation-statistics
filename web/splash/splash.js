@@ -290,10 +290,12 @@
   var api = {
     stage: function (n) { stageN = n; set(STAGE[Math.min(n, 3)][0]); text(); },
     bytes: function (loaded, total) { if (!total) return; lastBytes = [loaded, total]; var s = STAGE[2]; set(s[0] + (s[1] - s[0]) * 0.92 * loaded / total); text(); },
-    done: function () {
+    done: function (opt) {
       if (finished || failedMsg) return;
       finished = true; clearInterval(creep); clearInterval(tipT); set(1); status.textContent = "Landed · welcome aboard";
       if (navigator.webdriver && !demo) { stop(); return; }  // e2e tests: no fade to wait for
+      // the charts are already there: fade now rather than hold them back while the animation completes
+      if (opt && opt.quick) { root.classList.add("done"); setTimeout(stop, 700); return; }
       finishNow();
     },
     fail: function (m) {

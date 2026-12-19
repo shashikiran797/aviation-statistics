@@ -1672,3 +1672,38 @@ def test_stories_list_fits_a_phone(browser):
     box = pg.locator(".story-card").first.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390
     ctx.close()
+
+
+# ---- first paint ----
+def test_front_page_draws_before_the_engine_and_matches_it(browser):
+    subprocess.run([sys.executable, str(ROOT / "scripts/make_first.py")], check=True)
+    version = json.loads((ROOT / "web/data/latest.json").read_text())["version"]
+    first = json.loads((ROOT / "web/data" / version / "first.json").read_text())
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, service_workers="block")
+    pg = ctx.new_page()
+    errors, held = [], []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.route("**/duckdb-eh.wasm", lambda route: held.append(route))   # the engine never arrives until released
+    pg.goto(URL)
+    pg.wait_for_function("document.querySelectorAll('#grid .card-body:not(.loading)').length === 5")
+    assert pg.locator("#grid .card-body .error").count() == 0
+    assert "precomputed" in pg.locator("#sub-kpi").inner_text()
+    assert "still loading" in pg.inner_text("#status")
+    assert "queried locally" in pg.inner_text("#data-meta")
+    drawn = pg.locator("#grid").inner_text()
+    for _ in range(100):
+        if held:
+            break
+        pg.wait_for_timeout(100)
+    held[0].continue_()
+    pg.wait_for_selector("body[data-ready='1']", timeout=90000)
+    assert pg.inner_text("#status") == "Query engine ready."
+    for sql, want in first.items():                                    # the browser's engine gets the same answers
+        got = pg.evaluate("sql => window.__dgca.query(sql)", sql)
+        assert got["cols"] == want["cols"], sql
+        assert len(got["rows"]) == len(want["rows"]), sql
+        for g, w in zip(got["rows"], want["rows"]):
+            assert g == pytest.approx(w, rel=1e-9), sql
+    assert pg.locator("#grid").inner_text() == drawn
+    assert not errors, errors
+    ctx.close()

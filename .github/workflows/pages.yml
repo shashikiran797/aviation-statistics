@@ -15,7 +15,7 @@ jobs:
       - run: ./scripts/vendor.sh
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install duckdb && python scripts/make_pages.py   # static pages + sitemap.xml
+      - run: pip install duckdb && python scripts/make_pages.py && python scripts/make_first.py   # static pages + sitemap.xml; the front page's query results
       - run: test -f web/data/latest.json   # fail loudly if the data was not committed
       - uses: actions/upload-pages-artifact@v3
         with: { path: web }

@@ -123,6 +123,7 @@ Serve on your network: `python scripts/serve.py 8765 0.0.0.0` (static files from
 | `make crawl` / `download` / `parse` / `validate` / `publish` | individual steps (`dgca <step>`; `--years`, `--section`, `--ext`, `--force` where relevant) |
 | `make site-crawl` / `site-report` | crawl and summarise the whole portal (16k nodes, 14.1k file links, 1.1k extracted HTML tables) |
 | `make vendor` | fetch DuckDB-WASM, Parquet extension and Observable Plot into `web/vendor` |
+| `make first` | precompute the front page's query results, shown while the query engine loads |
 | `make serve` | static server with HTTP Range support, like GitHub Pages |
 | `make test` | Python and browser tests (251) |
 | `make test-web` | JS compiler vectors + Playwright e2e; regenerates `docs/screenshots/` |
