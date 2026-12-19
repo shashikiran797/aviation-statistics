@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { valueAt, spread, canAnimate, chartSeries } from "../src/race.js";
+import { valueAt, spread, yRange, canAnimate, chartSeries } from "../src/race.js";
 
 test("interpolation hits every yearly value and never overshoots", () => {
   const v = [0, 100, 100, 20, 500];
@@ -45,4 +45,11 @@ test("partial years are dropped and series ranked by total", () => {
   const { labels, series } = chartSeries(spec, rows, "pax", ["2026-27"]);
   assert.deepEqual(labels, ["2024-25", "2025-26"]);
   assert.deepEqual(series.map((s) => [s.name, s.values]), [["B", [10, 20]], ["A", [1, 2]]]);
+});
+
+test("the y axis reaches down to losses, and stays at zero otherwise", () => {
+  const [lo, hi] = yRange([-4000, 8000], true);
+  assert.ok(lo < -4000 && hi > 8000);
+  assert.equal(yRange([3, 9], true)[0], 0);
+  assert.ok(yRange([-9, -3], true)[1] > 0);
 });

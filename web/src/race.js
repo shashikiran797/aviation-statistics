@@ -59,6 +59,13 @@ export function niceStep(max) {
   return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
 }
 
+/** Value range of the y axis. `zero` anchors it at 0, but it still reaches down to losses so no line leaves the plot. */
+export function yRange(seen, zero) {
+  const hi = Math.max(...seen, 0), lo = !seen.length ? 0 : zero ? Math.min(...seen, 0) : Math.min(...seen);
+  const pad = (hi - lo) * 0.06 || 1;
+  return [zero && lo === 0 ? 0 : lo - pad, hi + pad];
+}
+
 export function wrap(ctx, text, maxWidth) {
   const lines = [""];
   for (const word of text.split(" ")) {
@@ -101,9 +108,7 @@ export function drawFrame(ctx, race, t) {
   const shown = Math.floor(t + 1e-6);
   const now = series.map((s) => valueAt(s.values, t));
   const seen = [...series.flatMap((s) => s.values.slice(0, shown + 1)), ...now].filter((v) => v !== null);
-  const hi = Math.max(...seen, 0), lo = zero || !seen.length ? 0 : Math.min(...seen);
-  const pad = (hi - lo) * 0.06 || 1;
-  const ymax = hi + pad, ymin = zero ? 0 : lo - pad;
+  const [ymin, ymax] = yRange(seen, zero);
   const X = (i) => left + (i / span) * (right - left);
   const Y = (v) => bottom - ((v - ymin) / (ymax - ymin)) * (bottom - top);
 
@@ -117,7 +122,7 @@ export function drawFrame(ctx, race, t) {
   ctx.lineWidth = 2;
   for (let v = Math.ceil(ymin / step) * step; v <= ymax; v += step) {
     ctx.beginPath(); ctx.moveTo(left, Y(v)); ctx.lineTo(right, Y(v)); ctx.stroke();
-    text(fmt(v, format), left - 22, Y(v) + 11, 30, theme.axis);
+    text(fmt(v || 0, format), left - 22, Y(v) + 11, 30, theme.axis);
   }
   ctx.textAlign = "center";
   ctx.font = `400 30px ${FONT}`;
