@@ -23,8 +23,9 @@ export const Plot = await load("plot", "plot.js");
 /** DuckDB-WASM bundle: the vendored 'eh' build served from this origin, or the CDN bundles when running without vendor files. */
 export async function duckdbBundle() {
   if (source.duckdb === "vendor") {
-    const ok = await fetch(local("duckdb/duckdb-eh.wasm"), { method: "HEAD" }).then((r) => r.ok, () => false);
-    if (ok) return { mainModule: local("duckdb/duckdb-eh.wasm"), mainWorker: local("duckdb/duckdb-browser-eh.worker.js"), pthreadWorker: null, vendored: true, extensionRepo: local("duckdb/extensions") };
+    // vendor.sh writes the engine alongside duckdb.js, which has loaded, so there is nothing to probe for (a HEAD request
+    // cost a round trip, and failed offline)
+    return { mainModule: local("duckdb/duckdb-eh.wasm"), mainWorker: local("duckdb/duckdb-browser-eh.worker.js"), pthreadWorker: null, vendored: true, extensionRepo: local("duckdb/extensions") };
   }
   source.duckdb = "cdn";
   const b = await duckdb.selectBundle(duckdb.getJsDelivrBundles());

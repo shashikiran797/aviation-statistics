@@ -2,6 +2,7 @@
 data/interim parquet with pandas, never through the SQL path under test. Screenshots land in docs/screenshots/."""
 import glob
 import json
+import os
 import re
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "docs" / "screenshots"
-PORT = 8791
+PORT = int(os.environ.get("E2E_PORT", 8791))   # override to run shards side by side
 URL = f"http://localhost:{PORT}/"
 AGG = {"ALL SCHEDULED INDIAN AIRLINES", "SCHEDULED NATIONAL AIRLINES", "SCHEDULED PRIVATE AIRLINES"}
 

@@ -21,6 +21,41 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aviation Stats">
 <link rel="stylesheet" href="styles.css">
+<!-- fetch every module at once instead of one import level at a time (web/test/preload.test.mjs keeps the list complete) -->
+<link rel="modulepreload" href="src/ai.js">
+<link rel="modulepreload" href="src/analytics.js">
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/blocks3d.js">
+<link rel="modulepreload" href="src/camera3d.js">
+<link rel="modulepreload" href="src/catalog.js">
+<link rel="modulepreload" href="src/changes.js">
+<link rel="modulepreload" href="src/charts.js">
+<link rel="modulepreload" href="src/compare.js">
+<link rel="modulepreload" href="src/db.js">
+<link rel="modulepreload" href="src/facts.js">
+<link rel="modulepreload" href="src/format.js">
+<link rel="modulepreload" href="src/geo.js">
+<link rel="modulepreload" href="src/image.js">
+<link rel="modulepreload" href="src/libs.js">
+<link rel="modulepreload" href="src/map3d.js">
+<link rel="modulepreload" href="src/news-data.js">
+<link rel="modulepreload" href="src/news.js">
+<link rel="modulepreload" href="src/pages.js">
+<link rel="modulepreload" href="src/profile.js">
+<link rel="modulepreload" href="src/quadrant-data.js">
+<link rel="modulepreload" href="src/quadrant.js">
+<link rel="modulepreload" href="src/quiz.js">
+<link rel="modulepreload" href="src/race.js">
+<link rel="modulepreload" href="src/spec.js">
+<link rel="modulepreload" href="src/starter.js">
+<link rel="modulepreload" href="src/store.js">
+<link rel="modulepreload" href="src/stories.js">
+<link rel="modulepreload" href="src/treemap-data.js">
+<link rel="modulepreload" href="src/treemap.js">
+<link rel="modulepreload" href="themes/registry.js">
+<link rel="modulepreload" href="vendor/duckdb/duckdb.js">
+<link rel="modulepreload" href="vendor/plot.js">
+<link rel="preload" href="data/latest.json" as="fetch" crossorigin>
 <script>(function(){try{var th=localStorage.getItem("dgca.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}})()</script>
 <script>(function(){try{var id=new URLSearchParams(location.search).get("skin")||localStorage.getItem("dgca.skin");if(id&&/^[a-z0-9-]+$/.test(id)&&id!=="classic"){var r=document.documentElement;r.dataset.skin=id;r.dataset.modes="none";var l=document.createElement("link");l.rel="stylesheet";l.id="skin-css";l.href="themes/"+id+"/theme.css";document.head.appendChild(l)}}catch(e){}})()</script>
 <style>
@@ -57,7 +92,7 @@
     <div class="sp-row" role="status" aria-live="polite"><span id="sp-status"></span><b id="sp-pct">0%</b></div>
     <div class="sp-track"><div id="sp-fill"></div></div>
     <div class="sp-tip" id="sp-tip"></div>
-    <div class="sp-foot"><span id="sp-period"></span>. The first visit downloads the query engine (~36 MB); later visits start from cache.</div>
+    <div class="sp-foot"><span id="sp-period"></span>. The first visit downloads about 9 MB, mostly the query engine; later visits start from cache.</div>
     <button id="sp-retry" type="button">Try again</button>
   </div>
 </div>

@@ -78,6 +78,7 @@ async function boot() {
   await initCatalog({ db: S.db, base: S.base, catalog: S.catalog, openTable });
   window.__dgca = { query: (sql) => S.db.query(sql), state: S, libs: libSource };  // test/debug hook
   document.body.dataset.ready = "1";
+  navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("cache-vendor"));
 }
 
 const dash = () => S.dashboards.find((d) => d.id === S.current);
