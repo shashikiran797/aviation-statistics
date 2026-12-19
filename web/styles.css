@@ -261,3 +261,7 @@ html[data-modes="none"] #btn-theme{display:none}
 .quad-bar{display:flex;gap:6px;margin:4px 0 6px}
 .quad-bar button{padding:3px 10px;border:1px solid var(--border,var(--grid));border-radius:999px;background:transparent;color:var(--text);font-size:12px;cursor:pointer}
 .quad-bar button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* links to the static pages (scripts/make_pages.py) */
+.site-links{padding:16px;text-align:center;font-size:13px;color:var(--text-2)}
+.site-links a{color:var(--accent)}

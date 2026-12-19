@@ -8,7 +8,8 @@ crawl:      ; $(PY) -m dgca_stats.cli crawl
 download:   ; $(PY) -m dgca_stats.cli download
 parse:      ; $(PY) -m dgca_stats.cli parse
 validate:   ; $(PY) -m dgca_stats.cli validate
-publish:    ; $(PY) -m dgca_stats.cli publish && $(PY) scripts/make_splash.py   # splash: busiest routes for the loading screen
+publish:    ; $(PY) -m dgca_stats.cli publish && $(PY) scripts/make_splash.py && $(MAKE) pages   # splash: busiest routes for the loading screen
+pages:      ; $(PY) scripts/make_pages.py   # static city/route/airline pages + sitemap.xml for search engines (not committed)
 site-crawl: ; $(PY) -m dgca_stats.cli site-crawl
 site-report: ; $(PY) -m dgca_stats.cli site-report
 update: crawl download parse validate publish   # the same chain CI runs (stats section)

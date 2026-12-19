@@ -4,7 +4,7 @@ Crawl, structure and query the aviation statistics published by India's DGCA (dg
 BI-style dashboard that runs **entirely in the browser**: no backend, no API keys. The site is static files
 (Parquet + HTML/JS), queried client-side with DuckDB-WASM, so it can be hosted on GitHub Pages.
 
-> **Live site: https://shashikiran797.github.io/aviation-statistics/**
+> **Live site: https://me.shashikiranms.in/aviation-statistics/**
 >
 > Screenshots and a page-by-page tour: [docs/SITE.md](docs/SITE.md) · Design and decisions: [docs/PLAN.md](docs/PLAN.md)
 
@@ -150,6 +150,12 @@ data/             raw files, manifest, interim (gitignored)      docs/          
 
 The site is a folder of static files, so any static host works; GitHub Pages is the intended one. See
 [docs/SITE.md](docs/SITE.md#deploying-to-github-pages) for the setup.
+
+## Analytics
+
+`web/src/analytics.js` counts page views with Google Analytics 4 in cookieless mode, only on the live site. It is off
+until `ID` is set to a real Measurement ID. In the GA4 web stream, turn off Enhanced measurement → Page views →
+"Page changes based on browser history events": the app sends its own page views.
 
 ## Data and licensing
 

@@ -4,6 +4,7 @@ import { renderWidget, autoTitle, label, toCsv, chooseViz, canSplit, hideTip } f
 import { STARTERS } from "./starter.js";
 import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare, encodeChart, decodeChart } from "./store.js";
 import * as AI from "./ai.js";
+import { trackView } from "./analytics.js";
 import { initCatalog } from "./catalog.js";
 import { hasPicture, widgetImage } from "./image.js";
 import { chartVideoPanel, canAnimate, slug } from "./race.js";
@@ -71,7 +72,7 @@ async function boot() {
   renderFilters();
   renderDashSelect();
   if (parsePath(location.hash)) await showPage();
-  else await renderDashboard();
+  else { trackView("dash", TITLE); await renderDashboard(); }
   window.splash?.done();
   await S.ready;
   await initCatalog({ db: S.db, base: S.base, catalog: S.catalog, openTable });
@@ -516,6 +517,7 @@ function showView(v) {                                                    // "da
   for (const id of onlyDash) $("#" + id).hidden = v !== "dash";
   for (const b of document.querySelectorAll(".views button")) { const on = b.id === `v-${v}`; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (on) b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
   S.shown = v;
+  if (v === "dash" || v === "cat") trackView(v, TITLE);                   // pages are counted once drawn, when their title is known
 }
 
 /** Draw the page named in the address (#/look/city/Pune). Unknown pages go to the dashboards. */
@@ -540,6 +542,7 @@ async function showPage(keepScroll = false) {
     if (gen !== S.gen) return;
     host.replaceChildren(box);
     document.title = `${title} · India aviation`;
+    trackView(name, name === "chart" ? "Shared chart · India aviation" : document.title);   // a chart title can be the visitor's own words
     flush();
     if (!keepScroll) scrollTo(0, 0);
   } catch (e) {
@@ -599,7 +602,8 @@ async function openSources() {
   openModal("Data sources & coverage", el("div", {},
     el("p", { textContent: `Sources: DGCA India – Air Transport Statistics: monthly traffic and operating statistics by airline (ICAO ATR Form A), monthly domestic city-pair traffic, quarterly international traffic by airline, country and city pair, and yearly fleet, personnel and financial statistics by airline. ${src.length} Excel files parsed; every fact row keeps a source_sha pointing at its file. Built ${S.meta.built}.` }),
     coveragePanel(), t, dataQuality(), el("h4", { textContent: "Sample source files" }), el("ul", {}, ...sample),
-    el("p", { className: "hint", textContent: "Two series are merged: fiscal-year tables (FY2014-15 to FY2018-19, final) and calendar-year monthly statistics by operator (2016 onward, provisional); where they overlap the final figures win and disagreements are logged. Years before FY2014-15, non-scheduled operations and PDF-only tables are in the catalog but not yet in the dashboards." })));
+    el("p", { className: "hint", textContent: "Two series are merged: fiscal-year tables (FY2014-15 to FY2018-19, final) and calendar-year monthly statistics by operator (2016 onward, provisional); where they overlap the final figures win and disagreements are logged. Years before FY2014-15, non-scheduled operations and PDF-only tables are in the catalog but not yet in the dashboards." }),
+    el("p", { className: "hint", textContent: "Visits are counted with Google Analytics without cookies: which pages are opened, not the dashboards you build or the questions you ask." })));
 }
 
 function coveragePanel() {

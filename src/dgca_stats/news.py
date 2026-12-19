@@ -34,7 +34,7 @@ OUT = ROOT / "web" / "data" / "news"
 CANDIDATES = ROOT / "data" / "interim" / "news" / "candidates.json"
 UA = "Mozilla/5.0 (compatible; aviation-statistics-news/1.0)"
 MAX_SUMMARY = 320
-SITE = "http://me.shashikiranms.in/aviation-statistics/"
+SITE = "https://me.shashikiranms.in/aviation-statistics/"
 
 
 class Rejected(ValueError):
