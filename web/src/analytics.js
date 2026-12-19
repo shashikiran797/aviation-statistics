@@ -1,6 +1,6 @@
 // Google Analytics 4 in cookieless mode: consent is denied for all storage, so no cookies are set and no banner is shown.
-// Nothing loads until ID is a real Measurement ID, and only on the live site (local runs and tests are not counted).
-const ID = "G-XXXXXXXXXX";
+// Loads only on the live site (local runs and tests are not counted).
+const ID = "G-RGBWBCVM77";
 const HOST = "me.shashikiranms.in";
 const PAGES = ["look", "new", "news", "stories", "compare", "quiz"];
 
