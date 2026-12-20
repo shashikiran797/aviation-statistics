@@ -1,0 +1,129 @@
+/* Liquid Glass: translucent, refracting panes floating over a soft colour field. Capsule controls, specular rims.
+   Has light and dark modes. Blur sits only on elements that float over content, plus cards (none inside them are
+   position:fixed, and .card.full drops the filter so menus and tooltips inside it are placed against the screen). */
+html:root[data-skin="liquid-glass"]{
+  color-scheme:light; background:#e8ecf8;
+  --bg:#e8ecf8; --surface:#f7f8fd; --surface-2:#e7eaf6; --line:rgba(70,80,130,.16); --grid:rgba(70,80,130,.11);
+  --text:#10121c; --text-2:#454a60; --text-3:#676d85; --accent:#0a66d6; --accent-ink:#fff;
+  --series-1:#0a7aff; --series-2:#f2692e; --series-3:#12a679; --series-4:#d99200; --series-5:#e0559a; --series-6:#4f9a1f; --series-7:#6b52d6; --series-8:#e5484d;
+  --seq-0:#cfe1ff; --seq-1:#6ea8fb; --seq-2:#2266d9; --seq-3:#0c2f78;
+  --good:#0ca30c; --good-ink:#0a7a0a; --crit:#cf2f3a; --loss:#c0392b; --gain:#1f6fc4; --video-bg:#eef0f7;
+  --shadow:0 10px 34px rgba(50,60,120,.14),0 1px 2px rgba(50,60,120,.08);
+  --glass:rgba(255,255,255,.52); --glass-thick:rgba(250,251,255,.82); --glass-rim:rgba(255,255,255,.75);
+  --frost:blur(22px) saturate(180%);
+  --rim:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.25);
+  --blob-1:#8fb8ff; --blob-2:#ffb4d2; --blob-3:#9ee8d4; --blob-4:#cdb8ff;
+}
+@media (prefers-color-scheme:dark){ html:root[data-skin="liquid-glass"]:not([data-theme="light"]){
+  color-scheme:dark; background:#0a0c18;
+  --bg:#0a0c18; --surface:#171a2b; --surface-2:#242840; --line:rgba(200,210,255,.14); --grid:rgba(200,210,255,.1);
+  --text:#f4f5fc; --text-2:#c3c7dc; --text-3:#959ab5; --accent:#4c9dff; --accent-ink:#04152e;
+  --series-1:#4c9dff; --series-2:#ff8a57; --series-3:#34c99a; --series-4:#e8b23a; --series-5:#f27ab4; --series-6:#7cc44a; --series-7:#a493ff; --series-8:#ff7377;
+  --seq-0:#12306b; --seq-1:#2a66c8; --seq-2:#6fa9f7; --seq-3:#d3e5ff;
+  --good-ink:#4ad04a; --crit:#ff6b73; --loss:#b3433a; --gain:#3b82d0; --video-bg:#0d101f;
+  --shadow:0 14px 40px rgba(0,0,0,.45);
+  --glass:rgba(32,36,62,.5); --glass-thick:rgba(27,30,50,.84); --glass-rim:rgba(255,255,255,.14);
+  --rim:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 0 18px rgba(255,255,255,.04);
+  --blob-1:#1d4ea8; --blob-2:#7a2a66; --blob-3:#0f6b63; --blob-4:#44308f;
+}}
+html:root[data-skin="liquid-glass"][data-theme="dark"]{
+  color-scheme:dark; background:#0a0c18;
+  --bg:#0a0c18; --surface:#171a2b; --surface-2:#242840; --line:rgba(200,210,255,.14); --grid:rgba(200,210,255,.1);
+  --text:#f4f5fc; --text-2:#c3c7dc; --text-3:#959ab5; --accent:#4c9dff; --accent-ink:#04152e;
+  --series-1:#4c9dff; --series-2:#ff8a57; --series-3:#34c99a; --series-4:#e8b23a; --series-5:#f27ab4; --series-6:#7cc44a; --series-7:#a493ff; --series-8:#ff7377;
+  --seq-0:#12306b; --seq-1:#2a66c8; --seq-2:#6fa9f7; --seq-3:#d3e5ff;
+  --good-ink:#4ad04a; --crit:#ff6b73; --loss:#b3433a; --gain:#3b82d0; --video-bg:#0d101f;
+  --shadow:0 14px 40px rgba(0,0,0,.45);
+  --glass:rgba(32,36,62,.5); --glass-thick:rgba(27,30,50,.84); --glass-rim:rgba(255,255,255,.14);
+  --rim:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 0 18px rgba(255,255,255,.04);
+  --blob-1:#1d4ea8; --blob-2:#7a2a66; --blob-3:#0f6b63; --blob-4:#44308f;
+}
+
+html[data-skin="liquid-glass"] body{background:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif}
+/* the colour field the glass refracts */
+html[data-skin="liquid-glass"] body::before{content:"";position:fixed;z-index:-1;inset:-12vmax;pointer-events:none;
+  background:
+    radial-gradient(38vmax 34vmax at 18% 20%,var(--blob-1),transparent 70%),
+    radial-gradient(34vmax 32vmax at 84% 16%,var(--blob-2),transparent 70%),
+    radial-gradient(40vmax 34vmax at 74% 82%,var(--blob-3),transparent 70%),
+    radial-gradient(34vmax 36vmax at 16% 84%,var(--blob-4),transparent 70%),var(--bg);
+  animation:lg-drift 40s ease-in-out infinite alternate}
+@keyframes lg-drift{to{transform:translate3d(4vmax,-3vmax,0) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){html[data-skin="liquid-glass"] body::before{animation:none}}
+
+/* panes */
+html[data-skin="liquid-glass"] :is(.card,.tile,.cat-sections,.headline,.story-stage,.cat-row){
+  background:linear-gradient(160deg,color-mix(in srgb,var(--glass) 100%,var(--glass-rim) 30%),var(--glass) 45%);border-color:var(--glass-rim)}
+html[data-skin="liquid-glass"] :is(.card,.cat-sections,.headline,.story-stage){border-radius:24px;box-shadow:var(--shadow),var(--rim)}
+html[data-skin="liquid-glass"] :is(.card,.cat-sections,.headline){backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+/* a backdrop filter makes each card its own layer: lift the one whose menu is open above its neighbours */
+html[data-skin="liquid-glass"] .card:has(.card-menu:not([hidden])){position:relative;z-index:10}
+html[data-skin="liquid-glass"] .card.full{position:fixed;z-index:50;border-radius:0;background:var(--glass-thick);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-skin="liquid-glass"] .card-head{padding:14px 18px 0}
+html[data-skin="liquid-glass"] .card-body{padding:8px 18px 16px}
+html[data-skin="liquid-glass"] .legend{padding:0 18px 14px}
+html[data-skin="liquid-glass"] .tiles{background:transparent;border:0;border-radius:0;overflow:visible;gap:12px}
+html[data-skin="liquid-glass"] .tile{border:1px solid var(--glass-rim);border-radius:18px;box-shadow:var(--rim)}
+html[data-skin="liquid-glass"] .cat-row:first-child{border-radius:24px 24px 0 0}
+html[data-skin="liquid-glass"] .preview .card-body{border-radius:18px}
+
+/* capsule controls */
+html[data-skin="liquid-glass"] button,html[data-skin="liquid-glass"] a.btn{border-radius:999px;background:var(--glass);border-color:var(--glass-rim);box-shadow:var(--rim),0 1px 3px rgba(30,40,90,.12);transition:transform .15s,background .15s,filter .15s}
+html[data-skin="liquid-glass"] button:hover,html[data-skin="liquid-glass"] a.btn:hover{background:var(--glass-thick)}
+html[data-skin="liquid-glass"] button:active{transform:scale(.96)}
+html[data-skin="liquid-glass"] button.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent));border-color:transparent;color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px color-mix(in srgb,var(--accent) 40%,transparent)}
+html[data-skin="liquid-glass"] :is(button.ghost,.card-tools>button,.xf button,.chip .x,.race-speed button){background:transparent;border-color:transparent;box-shadow:none}
+html[data-skin="liquid-glass"] .card-tools button:hover{background:var(--glass-thick)}
+html[data-skin="liquid-glass"] .card-tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+html[data-skin="liquid-glass"] .race-speed button[aria-pressed=true]{background:var(--surface);box-shadow:var(--rim)}
+html[data-skin="liquid-glass"] #race-play{background:var(--accent);color:var(--accent-ink)}
+html[data-skin="liquid-glass"] .quiz button.right{background:var(--good-ink);color:var(--surface)}
+html[data-skin="liquid-glass"] .cat-row button.lk{background:none;border:0;box-shadow:none}
+html[data-skin="liquid-glass"] :is(select,input[type=text],input[type=number],input[type=search],textarea){border-radius:999px;background:var(--glass);border-color:var(--glass-rim);box-shadow:var(--rim),0 1px 3px rgba(30,40,90,.1)}
+html[data-skin="liquid-glass"] textarea{border-radius:16px}
+html[data-skin="liquid-glass"] option{background:var(--surface);color:var(--text)}
+
+/* floating toolbar */
+html[data-skin="liquid-glass"] .topbar{top:10px;margin:10px 16px 0;padding:10px 18px;border:1px solid var(--glass-rim);border-radius:30px;background:var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);box-shadow:var(--shadow),var(--rim)}
+html[data-skin="liquid-glass"] .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-size:19px;color:#fff;background:linear-gradient(145deg,#5ab0ff,#7a5cf0);box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 4px 12px rgba(90,100,240,.4)}
+html[data-skin="liquid-glass"] .views{background:color-mix(in srgb,var(--text) 6%,transparent);border-radius:999px;padding:4px}
+html[data-skin="liquid-glass"] .views button{background:transparent;border-color:transparent;box-shadow:none;border-radius:999px}
+html[data-skin="liquid-glass"] .views button.on{background:var(--glass-thick);box-shadow:var(--rim),0 2px 10px rgba(30,40,90,.18)}
+html[data-skin="liquid-glass"] .filters{background:transparent;border-bottom:0}
+
+/* floating layers: thicker glass so text stays readable */
+html[data-skin="liquid-glass"] :is(.menu,.pop,.tip,.suggest,.card-menu,.card-tools .card-menu,dialog){background:var(--glass-thick);border:1px solid var(--glass-rim);border-radius:18px;box-shadow:var(--shadow),var(--rim);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+/* a card already blurs what is behind it, and a nested backdrop filter cannot: keep its menu nearly solid */
+html[data-skin="liquid-glass"] .card .card-menu{background:var(--surface)}
+html[data-skin="liquid-glass"] .menu button,html[data-skin="liquid-glass"] .card-menu button,html[data-skin="liquid-glass"] .suggest button{background:transparent;border-color:transparent;box-shadow:none}
+html[data-skin="liquid-glass"] .menu button:hover,html[data-skin="liquid-glass"] .card-menu button:hover,html[data-skin="liquid-glass"] .suggest button:is(:hover,.on){background:color-mix(in srgb,var(--accent) 16%,transparent)}
+html[data-skin="liquid-glass"] dialog{border-radius:30px}
+html[data-skin="liquid-glass"] #modal.full{border-radius:0}
+html[data-skin="liquid-glass"] dialog::backdrop{background:rgba(20,24,50,.28);backdrop-filter:blur(8px) saturate(140%)}
+html[data-skin="liquid-glass"] .cat-sections button{background:transparent;border-color:transparent;box-shadow:none}
+html[data-skin="liquid-glass"] .cat-sections button.on{background:var(--glass-thick);box-shadow:var(--rim)}
+html[data-skin="liquid-glass"] table.t th{background:var(--surface)}
+html[data-skin="liquid-glass"] :is(.ai-tier,.slot){border-radius:18px}
+html[data-skin="liquid-glass"] .news-day{background:var(--glass-thick);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);border:1px solid var(--glass-rim);border-radius:999px;padding:6px 14px}
+html[data-skin="liquid-glass"] .skin-card{border-radius:20px}
+html[data-skin="liquid-glass"] .skin-card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+@media (max-width:700px){
+  html[data-skin="liquid-glass"] .topbar{top:6px;margin:6px 8px 0;padding:8px 10px;border-radius:24px}
+  html[data-skin="liquid-glass"] .brand-mark{width:30px;height:30px;border-radius:9px;font-size:15px}
+}
+@media (max-width:900px){html[data-skin="liquid-glass"] .story-stage{border-radius:0;background:var(--surface)}}
+/* no see-through for those who ask for less of it */
+@media (prefers-reduced-transparency:reduce){
+  html:root[data-skin="liquid-glass"]{--glass:var(--surface)!important;--glass-thick:var(--surface)!important;--frost:none!important}
+}
+
+/* loading screen (see web/splash/splash.js) */
+html[data-skin="liquid-glass"] #splash{--splash-scene:liquid-glass;--splash-glow:off;
+  --splash-bg:radial-gradient(60% 55% at 20% 20%,var(--blob-1),transparent 70%),radial-gradient(55% 50% at 85% 20%,var(--blob-2),transparent 70%),radial-gradient(60% 55% at 70% 85%,var(--blob-3),transparent 70%),var(--bg)}
+
+/* keep the floating toolbar short: on wide screens the long data line gives way to the tabs and buttons */
+@media (min-width:901px){
+  html[data-skin="liquid-glass"] .topbar{gap:10px;padding:8px 14px}
+  html[data-skin="liquid-glass"] .brand>div{max-width:260px}
+  html[data-skin="liquid-glass"] .brand :is(h1,p){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

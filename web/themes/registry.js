@@ -13,6 +13,8 @@
 export const THEMES = [
   { id: "classic", name: "Classic", blurb: "Clean cards, light or dark.", modes: true, color: "#2a78d6",
     swatch: ["#f5f5f3", "#fcfcfb", "#2a78d6", "#eb6834", "#1baf7a"] },
+  { id: "liquid-glass", name: "Liquid Glass", blurb: "Frosted panes over soft colour, capsule controls, a floating toolbar. Light or dark.", modes: true, color: "#e8ecf8",
+    swatch: ["#e8ecf8", "#8fb8ff", "#ffb4d2", "#9ee8d4", "#0a66d6"] },
   { id: "board", name: "Departure Board", blurb: "An airport board: gate rail, boarding-pass cards, split-flap numbers, amber on black.", modes: false, js: true, color: "#07080a",
     swatch: ["#07080a", "#171a1f", "#ffb000", "#3ee0ff", "#6bff8a"] },
   { id: "gazette", name: "Gazette", blurb: "A broadsheet: masthead, serif headlines, ruled columns instead of boxes, ink on newsprint.", modes: false, color: "#f4efe4",

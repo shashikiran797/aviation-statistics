@@ -57,7 +57,7 @@
 <link rel="modulepreload" href="vendor/plot.js">
 <link rel="preload" href="data/latest.json" as="fetch" crossorigin>
 <script>(function(){try{var th=localStorage.getItem("dgca.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}})()</script>
-<script>(function(){try{var id=new URLSearchParams(location.search).get("skin")||localStorage.getItem("dgca.skin");if(id&&/^[a-z0-9-]+$/.test(id)&&id!=="classic"){var r=document.documentElement;r.dataset.skin=id;r.dataset.modes="none";var l=document.createElement("link");l.rel="stylesheet";l.id="skin-css";l.href="themes/"+id+"/theme.css";document.head.appendChild(l)}}catch(e){}})()</script>
+<script>(function(){try{var id=new URLSearchParams(location.search).get("skin")||localStorage.getItem("dgca.skin");if(id&&/^[a-z0-9-]+$/.test(id)&&id!=="classic"){var r=document.documentElement;r.dataset.skin=id;r.dataset.modes=id==="liquid-glass"?"yes":"none";var l=document.createElement("link");l.rel="stylesheet";l.id="skin-css";l.href="themes/"+id+"/theme.css";document.head.appendChild(l)}}catch(e){}})()</script>
 <style>
 #splash{--splash-bg:var(--bg,#f5f5f3);--splash-land:color-mix(in srgb,var(--accent,#2a78d6) 6%,transparent);--splash-coast:color-mix(in srgb,var(--text,#0b0b0b) 28%,transparent);--splash-route:var(--accent,#2a78d6);--splash-city:var(--accent,#2a78d6);--splash-plane:var(--text,#0b0b0b);--splash-label:var(--text-2,#52514e);--splash-fail:var(--crit,#d03b3b);--splash-glow:auto;
   position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;background:var(--splash-bg);color:var(--text,#0b0b0b);transition:opacity .6s ease,visibility .6s;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
