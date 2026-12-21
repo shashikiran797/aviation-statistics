@@ -7,7 +7,7 @@ import pandas as pd
 from .. import config
 import re
 
-from . import airline_yearly, city_pair, intl_quarterly, monthly, monthly_cal
+from . import airline_yearly, city_pair, intl_quarterly, metro, monthly, monthly_cal
 from .registry import dataset_for, operator_from_title, yearly_of
 
 
@@ -115,6 +115,21 @@ def run(df: pd.DataFrame, only_pending=True, log=print) -> dict:
                 tidy.to_parquet(d2 / f"{row['content_sha256']}.parquet", index=False)
                 df.at[i, "parse_status"], df.at[i, "parse_rows"], df.at[i, "error"] = "ok", len(tidy), None
                 stats["ok"] += 1
+                continue
+            if ds["dataset"] == "metro_monthly":
+                fn = str(row["portal_path"]).rsplit("/", 1)[-1]
+                parsed = metro.read(path, fn)
+                problems = metro.validate(parsed)
+                hard = [x for x in problems if not x.startswith("warn:")]
+                if hard:
+                    raise monthly.LayoutError("; ".join(hard))
+                tidy = metro.tidy(parsed).assign(source_url=row["s3_url"], file_sha256=row["content_sha256"], parsed_by="code")
+                d2 = config.INTERIM / "metro_monthly"
+                d2.mkdir(parents=True, exist_ok=True)
+                tidy.to_parquet(d2 / f"{row['content_sha256']}.parquet", index=False)
+                df.at[i, "parse_status"], df.at[i, "parse_rows"], df.at[i, "error"] = "ok", len(tidy), ("; ".join(problems)[:300] if problems else None)
+                stats["ok"] += 1
+                stats["warnings"] += len(problems)
                 continue
             if ds["dataset"] == "airline_monthly_cal":
                 fn = str(row["portal_path"]).rsplit("/", 1)[-1]

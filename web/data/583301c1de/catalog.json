@@ -2577,6 +2577,7 @@
     "Ahmedabad \u2013 Durgapur",
     "Ahmedabad \u2013 Frankfurt",
     "Ahmedabad \u2013 Fujairah",
+    "Ahmedabad \u2013 Gaya",
     "Ahmedabad \u2013 Goa (Dabolim)",
     "Ahmedabad \u2013 Goa (Mopa)",
     "Ahmedabad \u2013 Goa (airport not specified)",
@@ -2873,6 +2874,7 @@
     "Bagdogra \u2013 Imphal",
     "Bagdogra \u2013 Jaipur",
     "Bagdogra \u2013 Jammu",
+    "Bagdogra \u2013 Jorhat",
     "Bagdogra \u2013 Kanpur",
     "Bagdogra \u2013 Kolkata",
     "Bagdogra \u2013 Leh",
@@ -3589,6 +3591,7 @@
     "Darbhanga \u2013 Kolkata",
     "Darbhanga \u2013 Lucknow",
     "Darbhanga \u2013 Mumbai",
+    "Darbhanga \u2013 Navi Mumbai",
     "Darbhanga \u2013 Patna",
     "Darbhanga \u2013 Pune",
     "Darbhanga \u2013 Srinagar",
@@ -4515,6 +4518,7 @@
     "Jaisalmer \u2013 Kolkata",
     "Jaisalmer \u2013 Leh",
     "Jaisalmer \u2013 Mumbai",
+    "Jaisalmer \u2013 Navi Mumbai",
     "Jaisalmer \u2013 Patna",
     "Jaisalmer \u2013 Pune",
     "Jaisalmer \u2013 Surat",
@@ -4874,6 +4878,7 @@
     "Male \u2013 Toronto",
     "Malta \u2013 New York",
     "Malvan \u2013 Mumbai",
+    "Malvan \u2013 Navi Mumbai",
     "Malvan \u2013 Pune",
     "Manchester \u2013 Mumbai",
     "Mangaluru \u2013 Mumbai",
@@ -4988,6 +4993,7 @@
     "Mumbai \u2013 Yangon",
     "Mumbai \u2013 Yerevan",
     "Mumbai \u2013 Zurich",
+    "Mundra \u2013 Navi Mumbai",
     "Mundra \u2013 Surat",
     "Muscat \u2013 Sharjah",
     "Muscat \u2013 Srinagar",
@@ -5030,6 +5036,7 @@
     "Navi Mumbai \u2013 Surat",
     "Navi Mumbai \u2013 Thiruvananthapuram",
     "Navi Mumbai \u2013 Tirupati",
+    "Navi Mumbai \u2013 Udaipur",
     "Navi Mumbai \u2013 Vadodara",
     "Navi Mumbai \u2013 Varanasi",
     "Navi Mumbai \u2013 Vijayawada",
@@ -5115,6 +5122,7 @@
     "Ras Al Khaimah \u2013 Vijayawada",
     "Ras Al Khaimah \u2013 Visakhapatnam",
     "Rewa \u2013 Vadodara",
+    "Rewa \u2013 Varanasi",
     "Riyadh \u2013 Srinagar",
     "Riyadh \u2013 Thiruvananthapuram",
     "Riyadh \u2013 Tiruchirappalli",
@@ -5348,7 +5356,7 @@
    "ordered": true,
    "description": "First day of the month; use for time series.",
    "min": "2014-04-01",
-   "max": "2026-10-01"
+   "max": "2026-11-01"
   },
   "segment": {
    "label": "Segment",
@@ -5792,7 +5800,7 @@
   }
  ],
  "dashboards": [],
- "version": "f270b40636",
+ "version": "583301c1de",
  "tables": {
   "fact_airline_monthly": [
    "airline_key",
@@ -5960,22 +5968,22 @@
   ]
  },
  "site": {
-  "files": 14156,
+  "files": 14160,
   "tables": 1120
  },
  "coverage": {
-  "last_crawled": "2026-12-12T07:42:20Z",
-  "source_files_parsed": 1167,
-  "newest_source_modified": "2026-12-11",
+  "last_crawled": "2026-12-21T08:45:20Z",
+  "source_files_parsed": 1169,
+  "newest_source_modified": "2026-12-16",
   "datasets": [
    {
     "id": "airline_monthly",
     "label": "Airline monthly traffic",
     "grain": "airline x fiscal month x segment (domestic | international)",
-    "rows": 3846,
+    "rows": 3858,
     "first": "Apr 2014",
-    "latest": "Oct 2026",
-    "latest_key": 202610,
+    "latest": "Nov 2026",
+    "latest_key": 202611,
     "latest_provisional": true,
     "granularity": "monthly"
    },
@@ -5983,10 +5991,10 @@
     "id": "route_monthly",
     "label": "Domestic routes (city pairs)",
     "grain": "directed city pair x month (scheduled domestic services)",
-    "rows": 135687,
+    "rows": 136927,
     "first": "Apr 2015",
-    "latest": "Oct 2026",
-    "latest_key": 202610,
+    "latest": "Nov 2026",
+    "latest_key": 202611,
     "latest_provisional": true,
     "granularity": "monthly"
    },
@@ -6069,9 +6077,9 @@
    }
   ],
   "portal": {
-   "files_not_in_dashboards": 12989,
-   "files_total": 14156,
-   "files": 14156,
+   "files_not_in_dashboards": 12991,
+   "files_total": 14160,
+   "files": 14160,
    "tables": 1120
   }
  },
@@ -6079,8 +6087,8 @@
   {
    "name": "route_vs_airline",
    "description": "Domestic passengers: sum of city pairs vs sum of airlines, per month",
-   "months_compared": 136,
-   "within_tolerance": 127,
+   "months_compared": 137,
+   "within_tolerance": 128,
    "tolerance": 0.01,
    "median_ratio": 1.0,
    "deviations": [

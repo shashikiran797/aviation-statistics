@@ -8,7 +8,8 @@ YEARLY_RE = {"fleet": re.compile(r"\bTYPE OF AIRCRAFT WISE FLEET STATISTICS OF\b
 
 INTL_Q_RE = re.compile(r"/airTransport/international/quaterly/(\d\d)Q([1-4])_([1-4])\.xlsx$", re.I)
 CITYPAIR_RE = re.compile(r"/airTransport/domestic/monthly/[^/]*CITY\s*PAIR[^/]*\.xlsx$", re.I)
-CAL_RE = re.compile(r"/airTransport/domestic/monthly/(?![^/]*CITY\s*PAIR)[^/]+\.xlsx$", re.I)
+METRO_RE = re.compile(r"/airTransport/domestic/monthly/[^/]*metro\s+and\s+non\s+metro[^/]*\.xlsx$", re.I)
+CAL_RE = re.compile(r"/airTransport/domestic/monthly/(?![^/]*CITY\s*PAIR)(?![^/]*metro\s+and\s+non\s+metro)[^/]+\.xlsx$", re.I)
 
 
 def operator_from_title(title: str) -> str:
@@ -21,6 +22,8 @@ def dataset_for(title: str, ext: str, path: str = "") -> dict | None:
         return {"dataset": "intl_quarterly", "segment": "international", "table": int(m[3]), "year": 2000 + int(m[1]), "quarter": int(m[2])}
     if ext == "xlsx" and path and CITYPAIR_RE.search(path or ""):
         return {"dataset": "city_pair_monthly", "segment": "domestic"}
+    if ext == "xlsx" and path and METRO_RE.search(path or ""):
+        return {"dataset": "metro_monthly", "segment": "domestic"}
     if ext == "xlsx" and path and CAL_RE.search(path or ""):
         return {"dataset": "airline_monthly_cal", "segment": None}
     t = " ".join((title or "").split())
