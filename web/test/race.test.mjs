@@ -53,3 +53,14 @@ test("the y axis reaches down to losses, and stays at zero otherwise", () => {
   assert.equal(yRange([3, 9], true)[0], 0);
   assert.ok(yRange([-9, -3], true)[1] > 0);
 });
+
+test("a top-N chart re-ranks at every step", () => {
+  const spec = { dimensions: ["fy", "airline"], measures: ["pax"], top: { dim: "airline", measure: "pax", n: 2 } };
+  const rows = [
+    { fy: "a", airline: "Old", pax: 9 }, { fy: "a", airline: "Mid", pax: 5 }, { fy: "a", airline: "New", pax: 1 },
+    { fy: "b", airline: "Old", pax: 2 }, { fy: "b", airline: "Mid", pax: 5 }, { fy: "b", airline: "New", pax: 8 },
+  ];
+  const { series } = chartSeries(spec, rows, "pax");
+  const v = Object.fromEntries(series.map((s) => [s.name, s.values]));
+  assert.deepEqual(v, { Mid: [5, 5], Old: [9, null], New: [null, 8] });
+});

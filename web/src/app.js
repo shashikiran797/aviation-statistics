@@ -348,7 +348,7 @@ async function chartPage(ctx, box, [payload]) {
 }
 
 async function openChartVideo(w) {
-  const r = await runSpec(w.spec);
+  const r = await runSpec(w.spec.top && w.spec.dimensions.some((d) => ["period", "fy", "quarter"].includes(d)) ? { ...w.spec, top: undefined } : w.spec);   // the video re-ranks "top N" at every step
   const filters = filterWords(w.spec);
   const title = w.title || autoTitle(w.spec, S.catalog);
   openModal("Chart video", await chartVideoPanel({ db: S.db, catalog: S.catalog, spec: w.spec, rows: r.rows, title, filters }));

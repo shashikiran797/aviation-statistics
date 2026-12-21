@@ -199,10 +199,22 @@ export function chartSeries(spec, rows, measure, partial = []) {
     bySeries.get(name)[at.get(key(r))] = r[measure] ?? null;
   }
   const total = (v) => v.reduce((a, b) => a + (b || 0), 0);
+  const labels = keys.map((k) => (time === "period" ? monthLabel(k) : k));
+  if (split && spec.top?.dim === split) {
+    // "Top N" follows the clock: at each step only the N leaders at that moment have a value, so the cast changes as time passes.
+    const by = spec.top.measure in (kept[0] || {}) ? spec.top.measure : measure, n = parseInt(spec.top.n, 10);
+    const rank = new Map();
+    for (const r of kept) { const k = at.get(key(r)); if (!rank.has(k)) rank.set(k, []); rank.get(k).push([String(r[split]), r[by] ?? -Infinity]); }
+    const lead = keys.map((_, k) => new Set((rank.get(k) || []).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n).map((e) => e[0])));
+    const series = [...bySeries].map(([name, values]) => ({ name, values: values.map((v, k) => (lead[k].has(name) ? v : null)) }))
+      .filter((s) => s.values.some((v) => v !== null))
+      .sort((a, b) => total(b.values) - total(a.values)).slice(0, MAX_SERIES + 4);
+    return { labels, series, hidden: 0, following: n };
+  }
   const series = [...bySeries].map(([name, values]) => ({ name, values }))
     .sort((a, b) => total(b.values) - total(a.values))                       // same ranking as the dashboard legend
     .slice(0, MAX_SERIES);
-  return { labels: keys.map((k) => (time === "period" ? monthLabel(k) : k)), series, hidden: bySeries.size - series.length };
+  return { labels, series, hidden: bySeries.size - series.length };
 }
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -349,13 +361,14 @@ export async function chartVideoPanel({ db, catalog, spec, rows, title, filters 
   const view = player([measureSel]);
   const load = () => {
     const M = catalog.measures[measureSel.value];
-    const { labels, series, hidden } = chartSeries(spec, rows, measureSel.value, partial);
+    const { labels, series, hidden, following } = chartSeries(spec, rows, measureSel.value, partial);
     if (series.length === 1 && !series[0].name) series[0].name = M.label;
     const dropped = partial.filter((p) => rows.some((r) => String(r[time]) === p));
     const notes = [
       dropped.length && `Incomplete ${dropped.join(", ")} left out.`,
       hidden && `Top ${series.length} shown.`,
-      series.some((s) => s.values.includes(null)) && "Breaks in a line mean no data.",
+      following && `Each line shows the top ${following} at that time.`,
+      !following && series.some((s) => s.values.includes(null)) && "Breaks in a line mean no data.",
     ].filter(Boolean);
     view.show({
       title, labels, series, format: M.format, zero: M.additive, note: notes.join(" "), name: slug(title),
