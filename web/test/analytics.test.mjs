@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { viewPath, viewUrl, trackView } from "../src/analytics.js";
+import { viewPath, viewUrl, trackView, analyticsLive } from "../src/analytics.js";
 
 test("view paths leave out what the visitor built", () => {
   assert.equal(viewPath("dash", ""), "/");
@@ -22,5 +22,6 @@ test("a generated page is reported at its own address", () => {
 });
 
 test("nothing happens off the live site", () => {
+  assert.equal(analyticsLive(), false);
   assert.doesNotThrow(() => trackView("dash", "t"));
 });

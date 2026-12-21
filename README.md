@@ -154,7 +154,8 @@ The site is a folder of static files, so any static host works; GitHub Pages is 
 
 ## Analytics
 
-`web/src/analytics.js` counts page views with Google Analytics 4 in cookieless mode, only on the live site. In the GA4 web stream, turn off Enhanced measurement → Page views →
+`web/src/analytics.js` counts page views with Google Analytics 4, only on the live site and only after the visitor accepts the cookie banner
+(the choice is kept in localStorage and can be changed from the ⋯ menu). Declining sends nothing. In the GA4 web stream, turn off Enhanced measurement → Page views →
 "Page changes based on browser history events": the app sends its own page views.
 
 ## Data and licensing

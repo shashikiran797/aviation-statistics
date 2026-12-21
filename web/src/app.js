@@ -4,7 +4,7 @@ import { renderWidget, autoTitle, label, toCsv, chooseViz, canSplit, hideTip } f
 import { STARTERS } from "./starter.js";
 import { loadSaved, saveAll, getTheme, setTheme, encodeShare, decodeShare, encodeChart, decodeChart } from "./store.js";
 import * as AI from "./ai.js";
-import { trackView } from "./analytics.js";
+import { trackView, openConsent, analyticsLive } from "./analytics.js";
 import { initCatalog } from "./catalog.js";
 import { hasPicture, widgetImage } from "./image.js";
 import { chartVideoPanel, canAnimate, slug } from "./race.js";
@@ -89,6 +89,7 @@ async function boot() {
   if (shared) { S.dashboards.push(shared.dash); S.filters = shared.filters; S.current = shared.dash.id; }
   else S.current = S.dashboards[0].id;
   wireChrome();
+  $("#m-cookies").hidden = !analyticsLive();
   wireViews();
   renderFilters();
   renderDashSelect();
@@ -633,7 +634,7 @@ async function openSources() {
     el("p", { textContent: `Sources: DGCA India – Air Transport Statistics: monthly traffic and operating statistics by airline (ICAO ATR Form A), monthly domestic city-pair traffic, quarterly international traffic by airline, country and city pair, and yearly fleet, personnel and financial statistics by airline. ${src.length} Excel files parsed; every fact row keeps a source_sha pointing at its file. Built ${S.meta.built}.` }),
     coveragePanel(), t, dataQuality(), el("h4", { textContent: "Sample source files" }), el("ul", {}, ...sample),
     el("p", { className: "hint", textContent: "Two series are merged: fiscal-year tables (FY2014-15 to FY2018-19, final) and calendar-year monthly statistics by operator (2016 onward, provisional); where they overlap the final figures win and disagreements are logged. Years before FY2014-15, non-scheduled operations and PDF-only tables are in the catalog but not yet in the dashboards." }),
-    el("p", { className: "hint", textContent: "Visits are counted with Google Analytics without cookies: which pages are opened, not the dashboards you build or the questions you ask." })));
+    el("p", { className: "hint", textContent: "If you accept analytics cookies, Google Analytics counts which pages are opened, never the dashboards you build or the questions you ask. Change your choice any time from the ⋯ menu." })));
 }
 
 function coveragePanel() {
@@ -773,6 +774,7 @@ function wireChrome() {
     if (act === "delete") { const d = dash(); if (d.starter) { alert("Starter dashboards are templates and cannot be deleted. Edit one to make your own copy."); return; } if (confirm(`Delete “${d.name}”?`)) { S.dashboards = S.dashboards.filter((x) => x !== d); S.current = S.dashboards[0].id; persist(); renderDashSelect(); renderDashboard(); } }
     if (act === "sql") openSql();
     if (act === "sources") openSources();
+    if (act === "cookies") openConsent();
   };
   $("#file-in").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;

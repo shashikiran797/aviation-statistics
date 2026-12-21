@@ -1,6 +1,6 @@
 // Offline support. App shell: stale-while-revalidate. Vendor (DuckDB-WASM etc): cache-first.
 // Data: network-first with cache fallback. Range requests (Parquet) go straight to the network.
-const V = "v24";
+const V = "v25";
 const SHELL = `shell-${V}`, DATA = `data-${V}`;
 // The libraries are large and change only when scripts/vendor.sh pins new versions, so their cache is named after those
 // versions, not V: an app release must not make every visitor download the query engine again.
