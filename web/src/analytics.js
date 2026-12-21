@@ -73,7 +73,7 @@ function decide(yes) {
 
 const CSS = `#ga-consent{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9000;max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
 padding:12px 14px;border-radius:12px;border:1px solid var(--line,#e2e1dc);background:var(--surface,#fcfcfb);color:var(--text,#0b0b0b);box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#ga-consent p{margin:0;flex:1 1 240px}#ga-consent div{display:flex;gap:8px;margin-left:auto}
+#ga-consent .ga-text{flex:1 1 240px}#ga-consent strong{display:block;margin-bottom:2px;font-size:14px}#ga-consent p{margin:0;color:var(--text-2,#52514e)}#ga-consent .ga-btns{display:flex;gap:8px;margin-left:auto}
 #ga-consent button{font:inherit;padding:6px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--line,#e2e1dc);background:var(--surface,#fcfcfb);color:inherit}
 #ga-consent button.yes{background:var(--accent,#2a78d6);border-color:var(--accent,#2a78d6);color:var(--accent-ink,#fff)}`;
 
@@ -85,9 +85,13 @@ export function openConsent() {
   const box = Object.assign(document.createElement("section"), { id: "ga-consent" });
   box.setAttribute("aria-label", "Analytics cookies");
   const now = choice();
-  box.append(Object.assign(document.createElement("p"), { textContent: `Allow Google Analytics cookies to count which pages are visited? Nothing you build, filter or ask is sent.${now ? ` Currently: ${now === "yes" ? "allowed" : "declined"}.` : ""}` }),
-    Object.assign(document.createElement("div"), {}));
-  box.lastChild.append(mk("no", "Decline", false), mk("yes", "Accept", true));
+  const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const text = el("div", { className: "ga-text" },
+    el("strong", { textContent: "Help improve this site?" }),
+    el("p", { textContent: now
+      ? `Analytics cookies are currently ${now === "yes" ? "on" : "off"}. You can switch any time.`
+      : "Analytics cookies tell us which pages people visit, so we can see what is useful. Your dashboards, filters and questions are never shared. You can change your mind any time from the ⋯ menu." }));
+  box.append(text, el("div", { className: "ga-btns" }, mk("no", "No thanks", false), mk("yes", "Yes, that's fine", true)));
   document.body.append(box);
 }
 
